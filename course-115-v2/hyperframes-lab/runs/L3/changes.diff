@@ -1,0 +1,41 @@
+diff --git a/index.html b/index.html
+index 2e52755..355102d 100644
+--- a/index.html
++++ b/index.html
+@@ -38,7 +38,8 @@
+       #points { background: var(--ground); }
+       #points-head { position: absolute; left: 120px; top: 380px; font-size: 64px; font-weight: 900; color: var(--accent); }
+       .pt { position: absolute; left: 140px; right: 160px; height: 180px; display: flex; align-items: center; gap: 36px;
+-            border-left: 10px solid var(--accent); background: var(--card); padding-left: 40px; }
++            background: var(--card); padding-left: 50px; }
++      .pt i { position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: var(--accent); transform-origin: top center; }
+       .pt b { font-family: "JetBrains Mono", monospace; font-size: 72px; font-weight: 700; color: var(--accent); }
+       .pt span { font-size: 58px; font-weight: 500; }
+       #pt-1 { top: 520px; } #pt-2 { top: 730px; } #pt-3 { top: 940px; }
+@@ -63,9 +64,9 @@
+       <!-- 場景 2：3–7.5 秒 -->
+       <section id="points" class="scene clip" data-start="3" data-duration="4.5" data-track-index="0">
+         <h2 id="points-head">它能做什麼？</h2>
+-        <div id="pt-1" class="pt"><b>01</b><span data-var-text="point1">即時顯示空教室</span></div>
+-        <div id="pt-2" class="pt"><b>02</b><span data-var-text="point2">依距離排序</span></div>
+-        <div id="pt-3" class="pt"><b>03</b><span data-var-text="point3">一鍵導航過去</span></div>
++        <div id="pt-1" class="pt"><i id="pt-1-bar"></i><b>01</b><span data-var-text="point1">即時顯示空教室</span></div>
++        <div id="pt-2" class="pt"><i id="pt-2-bar"></i><b>02</b><span data-var-text="point2">依距離排序</span></div>
++        <div id="pt-3" class="pt"><i id="pt-3-bar"></i><b>03</b><span data-var-text="point3">一鍵導航過去</span></div>
+       </section>
+ 
+       <!-- 場景 3：7.5–10 秒 -->
+@@ -87,8 +88,11 @@
+ 
+       // 場景 2（3 秒起）
+       tl.fromTo("#points-head", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "power2.out" }, 3.1);
+-      ["#pt-1", "#pt-2", "#pt-3"].forEach((id, i) => {
+-        tl.fromTo(id, { x: -80, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 3.4 + i * 0.45);
++      // 三個重點：間隔 0.3 秒、從下方 40px 淡入；左側橘條同時由上往下長出 0.3 秒
++      ["1", "2", "3"].forEach((n, i) => {
++        const t = 3.4 + i * 0.3;
++        tl.fromTo("#pt-" + n, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, t);
++        tl.fromTo("#pt-" + n + "-bar", { scaleY: 0 }, { scaleY: 1, duration: 0.3, ease: "power3.out" }, t);
+       });
+ 
+       // 場景 3（7.5 秒起）

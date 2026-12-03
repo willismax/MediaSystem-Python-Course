@@ -1,0 +1,28 @@
+diff --git a/index.html b/index.html
+index 355102d..29b943c 100644
+--- a/index.html
++++ b/index.html
+@@ -32,7 +32,7 @@
+       #hook { background: var(--ground); }
+       #hook-bar { position: absolute; left: 120px; top: 600px; width: 160px; height: 16px; background: var(--accent); transform-origin: left center; }
+       #hook-title { position: absolute; left: 120px; right: 120px; top: 660px; font-size: 132px; font-weight: 900; line-height: 1.1; }
+-      #hook-tagline { position: absolute; left: 120px; right: 120px; top: 840px; font-size: 56px; font-weight: 500; color: var(--muted); }
++      #hook-tagline { position: absolute; left: 120px; width: max-content; max-width: 840px; top: 840px; font-size: 56px; font-weight: 500; color: var(--muted); }
+ 
+       /* 場景 2：三個重點 */
+       #points { background: var(--ground); }
+@@ -84,7 +84,13 @@
+       tl.fromTo("#hook-bar", { scaleX: 0.35 }, { scaleX: 1, duration: 0.5, ease: "power3.out" }, 0.1);
+       // 第 0 格就要看得到標題（社群平台拿第一格當縮圖），所以只做輕微縮放，不從透明開始
+       tl.fromTo("#hook-title", { scale: 1.06, transformOrigin: "left center" }, { scale: 1, duration: 0.8, ease: "power3.out" }, 0);
+-      tl.fromTo("#hook-tagline", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power2.out" }, 0.7);
++      // 副標逐字出現：每字 0.06 秒。用 clip-path 由左往右「一格一格」揭露，
++      // 不把文字拆成 <span>，這樣 data-var-text 綁定的變數與 Studio 的文字編輯都還能用
++      const vars = (window.__hyperframes && window.__hyperframes.getVariables) ? window.__hyperframes.getVariables() : {};
++      const taglineChars = Array.from(vars.tagline || document.querySelector("#hook-tagline").textContent.trim()).length;
++      tl.fromTo("#hook-tagline",
++        { clipPath: "inset(0 100% 0 0)" },
++        { clipPath: "inset(0 0% 0 0)", duration: taglineChars * 0.06, ease: "steps(" + taglineChars + ")" }, 0.7);
+ 
+       // 場景 2（3 秒起）
+       tl.fromTo("#points-head", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "power2.out" }, 3.1);

@@ -1,0 +1,78 @@
+diff --git a/index.html b/index.html
+index 29b943c..ae366c1 100644
+--- a/index.html
++++ b/index.html
+@@ -1,20 +1,16 @@
+-<!doctype html>
+-<html
+-  lang="zh-Hant"
+-  data-resolution="portrait"
+-  data-composition-variables='[
+-    {"id":"project","type":"string","label":"專案名稱","default":"空教室雷達","maxLength":12},
+-    {"id":"tagline","type":"string","label":"一句話介紹","default":"三秒找到能自習的教室","maxLength":20},
+-    {"id":"point1","type":"string","label":"重點 1","default":"即時顯示空教室","maxLength":10},
+-    {"id":"point2","type":"string","label":"重點 2","default":"依距離排序","maxLength":10},
+-    {"id":"point3","type":"string","label":"重點 3","default":"一鍵導航過去","maxLength":10},
+-    {"id":"team","type":"string","label":"組別／成員","default":"第 3 組｜多媒體系統","maxLength":24},
+-    {"id":"accent","type":"color","label":"主色","default":"#ff7a1a"}
+-  ]'
+->
++<!DOCTYPE html>
++<html lang="zh-Hant" data-resolution="portrait" data-composition-variables="[
++    {&quot;id&quot;:&quot;project&quot;,&quot;type&quot;:&quot;string&quot;,&quot;label&quot;:&quot;專案名稱&quot;,&quot;default&quot;:&quot;空教室雷達&quot;,&quot;maxLength&quot;:12},
++    {&quot;id&quot;:&quot;tagline&quot;,&quot;type&quot;:&quot;string&quot;,&quot;label&quot;:&quot;一句話介紹&quot;,&quot;default&quot;:&quot;三秒找到能自習的教室&quot;,&quot;maxLength&quot;:20},
++    {&quot;id&quot;:&quot;point1&quot;,&quot;type&quot;:&quot;string&quot;,&quot;label&quot;:&quot;重點 1&quot;,&quot;default&quot;:&quot;即時顯示空教室&quot;,&quot;maxLength&quot;:10},
++    {&quot;id&quot;:&quot;point2&quot;,&quot;type&quot;:&quot;string&quot;,&quot;label&quot;:&quot;重點 2&quot;,&quot;default&quot;:&quot;依距離排序&quot;,&quot;maxLength&quot;:10},
++    {&quot;id&quot;:&quot;point3&quot;,&quot;type&quot;:&quot;string&quot;,&quot;label&quot;:&quot;重點 3&quot;,&quot;default&quot;:&quot;一鍵導航過去&quot;,&quot;maxLength&quot;:10},
++    {&quot;id&quot;:&quot;team&quot;,&quot;type&quot;:&quot;string&quot;,&quot;label&quot;:&quot;組別／成員&quot;,&quot;default&quot;:&quot;第 3 組｜多媒體系統&quot;,&quot;maxLength&quot;:24},
++    {&quot;id&quot;:&quot;accent&quot;,&quot;type&quot;:&quot;color&quot;,&quot;label&quot;:&quot;主色&quot;,&quot;default&quot;:&quot;#ff7a1a&quot;}
++  ]">
+   <head>
+-    <meta charset="UTF-8" />
+-    <meta name="viewport" content="width=1080, height=1920" />
++    <meta charset="UTF-8">
++    <meta name="viewport" content="width=1080, height=1920">
+     <title>期末專案 10 秒預告｜HyperFrames 課堂範本</title>
+     <!-- GSAP：HyperFrames 預設的動畫引擎。3.15.0 是 CLI 內建離線副本的版本，教室沒網路也能 render -->
+     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+@@ -52,27 +48,27 @@
+   </head>
+   <body>
+     <!-- 根合成：長 10 秒、直式 1080×1920。data-* 屬性就是「剪輯軟體的時間軸」 -->
+-    <div id="root" data-composition-id="main" data-start="0" data-duration="10" data-width="1080" data-height="1920">
++    <div data-hf-id="hf-umm9" id="root" data-composition-id="main" data-start="0" data-duration="12" data-width="1080" data-height="1920">
+ 
+       <!-- 場景 1：0–3 秒 -->
+-      <section id="hook" class="scene clip" data-start="0" data-duration="3" data-track-index="0">
+-        <div id="hook-bar"></div>
+-        <h1 id="hook-title" data-var-text="project">空教室雷達</h1>
+-        <p id="hook-tagline" data-var-text="tagline">三秒找到能自習的教室</p>
++      <section data-hf-id="hf-l7jq" id="hook" class="scene clip" data-start="0" data-duration="3" data-track-index="0">
++        <div data-hf-id="hf-ithc" id="hook-bar"></div>
++        <h1 data-hf-id="hf-pesx" id="hook-title" data-var-text="project">空教室雷達</h1>
++        <p data-hf-id="hf-3gis" id="hook-tagline" data-var-text="tagline">三秒找到能自習的教室</p>
+       </section>
+ 
+       <!-- 場景 2：3–7.5 秒 -->
+-      <section id="points" class="scene clip" data-start="3" data-duration="4.5" data-track-index="0">
+-        <h2 id="points-head">它能做什麼？</h2>
+-        <div id="pt-1" class="pt"><i id="pt-1-bar"></i><b>01</b><span data-var-text="point1">即時顯示空教室</span></div>
+-        <div id="pt-2" class="pt"><i id="pt-2-bar"></i><b>02</b><span data-var-text="point2">依距離排序</span></div>
+-        <div id="pt-3" class="pt"><i id="pt-3-bar"></i><b>03</b><span data-var-text="point3">一鍵導航過去</span></div>
++      <section data-hf-id="hf-1gun" id="points" class="scene clip" data-start="5" data-duration="4.5" data-track-index="0">
++        <h2 data-hf-id="hf-yvjn" id="points-head">它能做什麼？</h2>
++        <div data-hf-id="hf-ze58" id="pt-1" class="pt"><i data-hf-id="hf-e7of" id="pt-1-bar"></i><b data-hf-id="hf-27a2">01</b><span data-hf-id="hf-feih" data-var-text="point1">即時顯示空教室</span></div>
++        <div data-hf-id="hf-a9mv" id="pt-2" class="pt"><i data-hf-id="hf-47ak" id="pt-2-bar"></i><b data-hf-id="hf-2ll3">02</b><span data-hf-id="hf-xrwg" data-var-text="point2">依距離排序</span></div>
++        <div data-hf-id="hf-43x2" id="pt-3" class="pt"><i data-hf-id="hf-nw45" id="pt-3-bar"></i><b data-hf-id="hf-2zw4">03</b><span data-hf-id="hf-qya8" data-var-text="point3">一鍵導航過去</span></div>
+       </section>
+ 
+       <!-- 場景 3：7.5–10 秒 -->
+-      <section id="cta" class="scene clip" data-start="7.5" data-duration="2.5" data-track-index="0">
+-        <h2 id="cta-line">Demo Day<br />見！</h2>
+-        <p id="cta-team" data-var-text="team">第 3 組｜多媒體系統</p>
++      <section data-hf-id="hf-apat" id="cta" class="scene clip" data-start="9.5" data-duration="2.5" data-track-index="0">
++        <h2 data-hf-id="hf-34dc" id="cta-line">Demo Day<br data-hf-id="hf-x5px">見！</h2>
++        <p data-hf-id="hf-x6br" id="cta-team" data-var-text="team">第 3 組｜多媒體系統</p>
+       </section>
+     </div>
+ 

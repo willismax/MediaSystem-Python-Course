@@ -1,0 +1,50 @@
+diff --git a/index.html b/index.html
+index 8e54662..2e52755 100644
+--- a/index.html
++++ b/index.html
+@@ -30,18 +30,18 @@
+ 
+       /* 場景 1：開場 */
+       #hook { background: var(--ground); }
+-      #hook-bar { position: absolute; left: 120px; top: 760px; width: 160px; height: 16px; background: var(--accent); transform-origin: left center; }
+-      #hook-title { position: absolute; left: 120px; right: 120px; top: 820px; font-size: 150px; font-weight: 900; line-height: 1.1; }
+-      #hook-tagline { position: absolute; left: 120px; right: 120px; top: 1010px; font-size: 56px; font-weight: 500; color: var(--muted); }
++      #hook-bar { position: absolute; left: 120px; top: 600px; width: 160px; height: 16px; background: var(--accent); transform-origin: left center; }
++      #hook-title { position: absolute; left: 120px; right: 120px; top: 660px; font-size: 132px; font-weight: 900; line-height: 1.1; }
++      #hook-tagline { position: absolute; left: 120px; right: 120px; top: 840px; font-size: 56px; font-weight: 500; color: var(--muted); }
+ 
+       /* 場景 2：三個重點 */
+       #points { background: var(--ground); }
+-      #points-head { position: absolute; left: 120px; top: 520px; font-size: 64px; font-weight: 900; color: var(--accent); }
+-      .pt { position: absolute; left: 120px; right: 120px; height: 180px; display: flex; align-items: center; gap: 36px;
++      #points-head { position: absolute; left: 120px; top: 380px; font-size: 64px; font-weight: 900; color: var(--accent); }
++      .pt { position: absolute; left: 140px; right: 160px; height: 180px; display: flex; align-items: center; gap: 36px;
+             border-left: 10px solid var(--accent); background: var(--card); padding-left: 40px; }
+       .pt b { font-family: "JetBrains Mono", monospace; font-size: 72px; font-weight: 700; color: var(--accent); }
+       .pt span { font-size: 58px; font-weight: 500; }
+-      #pt-1 { top: 680px; } #pt-2 { top: 900px; } #pt-3 { top: 1120px; }
++      #pt-1 { top: 520px; } #pt-2 { top: 730px; } #pt-3 { top: 940px; }
+ 
+       /* 場景 3：結尾 */
+       #cta { background: var(--accent); color: #121212; }
+@@ -80,8 +80,9 @@
+       const tl = gsap.timeline({ paused: true });
+ 
+       // 場景 1（絕對時間 0 秒起）
+-      tl.fromTo("#hook-bar", { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: "power3.out" }, 0.1);
+-      tl.fromTo("#hook-title", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, 0.25);
++      tl.fromTo("#hook-bar", { scaleX: 0.35 }, { scaleX: 1, duration: 0.5, ease: "power3.out" }, 0.1);
++      // 第 0 格就要看得到標題（社群平台拿第一格當縮圖），所以只做輕微縮放，不從透明開始
++      tl.fromTo("#hook-title", { scale: 1.06, transformOrigin: "left center" }, { scale: 1, duration: 0.8, ease: "power3.out" }, 0);
+       tl.fromTo("#hook-tagline", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power2.out" }, 0.7);
+ 
+       // 場景 2（3 秒起）
+@@ -92,7 +93,7 @@
+ 
+       // 場景 3（7.5 秒起）
+       tl.fromTo("#cta-line", { scale: 0.9, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: "back.out(1.6)" }, 7.6);
+-      tl.fromTo("#cta-team", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "power2.out" }, 8.0);
++      tl.fromTo("#cta-team", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, ease: "power2.out" }, 7.7);
+ 
+       window.__timelines = window.__timelines || {};
+       window.__timelines["main"] = tl;

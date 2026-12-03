@@ -1,0 +1,78 @@
+{
+  "ok": true,
+  "server": {
+    "port": 3003,
+    "projectName": "starter",
+    "projectDir": "/home/claude/hf10/starter",
+    "url": "http://127.0.0.1:3003"
+  },
+  "selection": {
+    "schemaVersion": 1,
+    "projectId": "starter",
+    "compositionPath": "index.html",
+    "sourceFile": "index.html",
+    "currentTime": 2.033,
+    "target": {
+      "id": "hook-tagline",
+      "hfId": "hf-3gis",
+      "selector": "#hook-tagline"
+    },
+    "label": "Hook Tagline",
+    "tagName": "p",
+    "boundingBox": {
+      "x": 120,
+      "y": 840,
+      "width": 840,
+      "height": 81
+    },
+    "textContent": "三秒找到能自習的教室",
+    "thumbnailUrl": "http://127.0.0.1:3003/api/projects/starter/thumbnail/index.html?t=2.033&format=png&output=source&selector=%23hook-tagline"
+  },
+  "selectionUpdatedAt": "2026-12-03T12:49:49.717Z",
+  "lint": {
+    "ok": true,
+    "summary": {
+      "errors": 3,
+      "warnings": 0
+    },
+    "findings": [
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "error",
+        "message": "<section id=\"hook\"> is a timeline element that contains nested <div id=\"hook-bar\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "elementId": "hook",
+        "fixHint": "Move <section id=\"hook\"> and its contents into a sub-composition file and mount it with data-composition-src.",
+        "file": "index.html",
+        "line": 58,
+        "column": 7
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "error",
+        "message": "<section id=\"points\"> is a timeline element that contains nested <h2 id=\"points-head\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "elementId": "points",
+        "fixHint": "Move <section id=\"points\"> and its contents into a sub-composition file and mount it with data-composition-src.",
+        "file": "index.html",
+        "line": 65,
+        "column": 7
+      },
+      {
+        "code": "nested_structure_needs_subcomposition",
+        "severity": "error",
+        "message": "<section id=\"cta\"> is a timeline element that contains nested <h2 id=\"cta-line\">. The timeline shows one row per top-level element, and the root composition is built only from sub-compositions.",
+        "elementId": "cta",
+        "fixHint": "Move <section id=\"cta\"> and its contents into a sub-composition file and mount it with data-composition-src.",
+        "file": "index.html",
+        "line": 73,
+        "column": 7
+      }
+    ]
+  },
+  "capabilities": {
+    "selection": true,
+    "lint": true,
+    "frame": false,
+    "visibleElements": false,
+    "lastAction": false
+  }
+}

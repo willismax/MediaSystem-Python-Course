@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="多媒體系統 W14–15 延伸實作：在自己電腦跑起 HyperFrames，認識 Studio 介面、拆開看 data-start 與 GSAP 時間軸、CLI 指令地圖、用 Claude 等 AI 代理以提示詞修改影片，並學會審查 AI 的修改。">
+<title>HyperFrames 實作：Studio、底層與 AI 提示</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: lab notebook — sticky index; setup, annotated Studio screenshot, a live mini-player that rebuilds what Studio does, CLI map, agent setup, prompt ladder with real runs, prompt builder, diff review. Same identity as the W08–W15 labs. */
+:root{
+  --bg:#121212; --surface:#1b1b1a; --sunk:#0c0c0c; --fg:#f2f0ea; --muted:#9c988f; --line:#33322f;
+  --accent:#ff7a1a; --accent-ink:#121212; --good:#5fc48a; --bad:#ff6b5e;
+  --display:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
+  --bg:#f6f4ef; --surface:#ffffff; --sunk:#ebe8e1; --fg:#1b1a17; --muted:#6b675f; --line:#d9d5cc;
+  --accent:#d95f00; --accent-ink:#ffffff; --good:#1e8a50; --bad:#c7362b; color-scheme:light}}
+:root[data-theme="light"]{
+  --bg:#f6f4ef; --surface:#ffffff; --sunk:#ebe8e1; --fg:#1b1a17; --muted:#6b675f; --line:#d9d5cc;
+  --accent:#d95f00; --accent-ink:#ffffff; --good:#1e8a50; --bad:#c7362b; color-scheme:light}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.7;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(2rem,5vw,3.4rem);font-weight:900}
+h2{font-size:clamp(1.45rem,3vw,2rem);font-weight:900}
+p{margin:0}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.eyebrow{font-family:var(--mono);font-size:.78rem;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.acc{color:var(--accent)} .muted{color:var(--muted)} a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:21;background:var(--bg)}
+.top .wrap{display:flex;gap:16px;align-items:center;padding-block:10px}
+.top .brand{font-family:var(--mono);font-weight:600;white-space:nowrap}
+.top nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.top nav a{color:var(--muted);text-decoration:none;font-size:.88rem;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.top nav a:hover,.top nav a.on{color:var(--fg);background:var(--surface)}
+.top nav .sep{color:var(--line);padding:4px 2px}
+.top .theme{margin-left:auto;flex:none;font-size:.82rem;padding:5px 12px;white-space:nowrap}
+.hero{padding-block:48px 24px;display:grid;gap:18px}
+.hero p.lede{max-width:46em;color:var(--muted);font-size:1.05rem}
+.views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.views div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:2px}
+.views b{font-size:1.05rem} .views span{color:var(--muted);font-size:.88rem}
+@media (max-width:700px){.views{grid-template-columns:minmax(0,1fr)}}
+.part{margin-top:24px;padding:14px 0;border-top:3px solid var(--accent);display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.part b{font-size:1.2rem} .part span{color:var(--muted)}
+button{font:inherit;font-size:.92rem;font-weight:700;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);padding:8px 16px;cursor:pointer}
+button:hover{border-color:var(--fg)} button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)} button.ghost{background:transparent}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+section.bench{padding-block:48px;border-top:1px solid var(--line);scroll-margin-top:64px}
+.bench-head{display:grid;gap:8px;margin-bottom:22px;max-width:52em}
+.bench-head .q{color:var(--muted)}
+.cols{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:28px;align-items:start}
+@media (max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.ctrl{display:grid;gap:14px}
+.ctrl label{display:grid;gap:4px;font-size:.92rem}
+.ctrl label .lab{display:flex;justify-content:space-between;gap:8px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font-size:.82rem;padding:5px 12px;font-weight:500}
+.seg button.on{border-color:var(--accent);color:var(--accent)}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:14px;min-width:0}
+.stats{display:flex;flex-wrap:wrap;gap:24px}
+.stat .v{font-family:var(--mono);font-size:1.6rem;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat .k{font-size:.8rem;color:var(--muted)}
+.try{border-left:3px solid var(--accent);padding:8px 14px;background:var(--sunk);border-radius:0 8px 8px 0;font-size:.93rem}
+.try b{color:var(--accent)}
+canvas{width:100%;height:auto;display:block;border-radius:8px;background:var(--sunk)}
+.cap{font-size:.8rem;color:var(--muted);margin-top:-6px}
+.chk{display:flex;gap:8px;align-items:center;font-size:.92rem}
+.chk input{accent-color:var(--accent);width:18px;height:18px}
+.quiz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:820px){.quiz{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.qc{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px}
+.qc select{font:inherit;font-size:.88rem;background:var(--sunk);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px}
+.qc.ok{border-color:var(--good)} .qc.no{border-color:var(--bad)}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--muted);font-size:.92rem}
+.drop.over{border-color:var(--accent);color:var(--fg)}
+footer{border-top:1px solid var(--line);padding-block:32px 48px;color:var(--muted);font-size:.88rem}
+.links{display:flex;flex-wrap:wrap;gap:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.anim{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:820px){.anim{grid-template-columns:minmax(0,1fr)}}
+.anim figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:grid}
+.anim video{width:100%;aspect-ratio:16/9;display:block;background:#000}
+.anim figcaption{padding:10px 14px 12px;font-size:.86rem;color:var(--muted)}
+.anim figcaption b{color:var(--fg);display:block;font-size:.98rem}
+pre.code{font-family:var(--mono);font-size:.82rem;line-height:1.55;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+code{font-family:var(--mono);font-size:.9em}
+.tablewrap{overflow-x:auto}
+table.tb{border-collapse:collapse;width:100%;font-size:.88rem}
+table.tb th,table.tb td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;white-space:nowrap}
+table.tb th{font-weight:500;color:var(--muted);font-size:.8rem}
+table.tb td.num{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+table.tb tr.bad td{color:var(--bad)}
+.pipe{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pipe span{font-size:.8rem;border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.pipe i{color:var(--muted);font-style:normal}
+.qz{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.qcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:10px;align-content:start}
+.qcard .opts{display:flex;flex-wrap:wrap;gap:6px}
+.qcard .opts button{font-size:.82rem;padding:5px 10px;font-weight:500;text-align:left}
+.qcard .opts button.right{border-color:var(--good);color:var(--good)}
+.qcard .opts button.wrong{border-color:var(--bad);color:var(--bad)}
+.qcard .fb{font-size:.86rem;color:var(--muted);min-height:1.4em}
+input[type=range]:disabled{opacity:.4}
+.ctrl label.chk,.form label.chk{display:flex;gap:8px;align-items:center}
+input[type=text],textarea,select{font:inherit;font-size:.92rem;background:var(--sunk);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:7px 10px;width:100%}
+textarea{min-height:72px;resize:vertical;line-height:1.6}
+.form label{display:grid;gap:4px;font-size:.92rem}
+.chks{display:flex;flex-wrap:wrap;gap:4px 16px}
+.flow{display:flex;align-items:stretch;gap:6px;overflow-x:auto;padding:6px 0;scrollbar-width:thin}
+.flow .fl{font-family:var(--mono);font-weight:600;color:var(--accent);align-self:center;min-width:3.4em}
+.flow i{color:var(--muted);font-style:normal;align-self:center}
+.flow button{display:grid;gap:2px;text-align:left;min-width:128px;font-weight:600;padding:8px 12px}
+.flow button small{font-weight:400;color:var(--muted);font-size:.78rem}
+.flow button.on{border-color:var(--accent);color:var(--accent)}
+.zgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:820px){.zgrid{grid-template-columns:minmax(0,1fr)}}
+.zcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;gap:10px;align-content:start;min-width:0}
+.zcard h3{font-size:1.02rem}
+.warncard{border-color:var(--bad)}
+dl.kv{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:6px 12px;margin:0;font-size:.9rem}
+dl.kv dt{color:var(--muted)} dl.kv dd{margin:0}
+ul.tight{margin:0;padding-left:1.2em;display:grid;gap:6px;font-size:.9rem}
+.align{display:flex;flex-wrap:wrap;gap:4px}
+.ac{display:grid;grid-template-rows:auto auto;min-width:2em;text-align:center;border:1px solid var(--line);border-radius:6px;background:var(--sunk);position:relative;padding:2px 4px;font-family:var(--mono)}
+.ac b{font-weight:500;line-height:1.5}.ac b+b{border-top:1px dashed var(--line)}
+.ac i{position:absolute;top:-9px;right:-6px;font-style:normal;font-size:.62rem;font-weight:700;border-radius:4px;padding:0 3px;color:var(--accent-ink)}
+.ac.tS{border-color:var(--accent)}.ac.tS i,.lgS{background:var(--accent)}
+.ac.tD{border-color:var(--bad)}.ac.tD i,.lgD{background:var(--bad)}
+.ac.tI{border-color:var(--good)}.ac.tI i,.lgI{background:var(--good)}
+.lgS,.lgD,.lgI{color:var(--accent-ink);border-radius:4px;padding:0 6px;margin-right:4px}
+td.wrap{white-space:normal;word-break:break-all}
+.bars{display:grid;gap:10px}
+.bars .br{display:grid;grid-template-columns:5em minmax(0,1fr) 8.5em;gap:10px;align-items:center;font-size:.9rem}
+.bars .bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.bars .bar i{display:block;height:100%;background:var(--accent)}
+.score select{width:auto;padding:4px 6px}
+.scenario .qcard{max-width:none}
+.pair2{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.pair2 canvas{max-width:100%;height:auto;border-radius:8px;background:var(--sunk)}
+.pair2 figure{margin:0;display:grid;gap:4px;flex:1 1 280px;min-width:0}
+.pair2 figure canvas{width:100%}
+#yCv,#qCv,#mCv{width:100%;cursor:crosshair;image-rendering:auto}
+#yCv{flex:1 1 320px;width:auto;max-width:100%} #yZm{width:min(272px,40vw);image-rendering:pixelated}
+table.coef{border-collapse:collapse;font-family:var(--mono);font-size:.74rem}
+table.coef td{border:1px solid var(--line);padding:2px 4px;text-align:right;min-width:2.6em}
+table.coef td.z{color:var(--muted);text-decoration:line-through;opacity:.6}
+table.coef td.nz{color:var(--accent);font-weight:600}
+.gopbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:end}
+.glab{font-size:.8rem;color:var(--muted);white-space:nowrap}
+.grow{display:flex;gap:3px;overflow-x:auto;padding-bottom:4px}
+.gf{position:relative;flex:0 0 26px;height:96px;padding:0;border-radius:5px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-weight:600;background:var(--sunk)}
+.gf i{position:absolute;left:3px;right:3px;bottom:30px;border-radius:3px;background:var(--line)}
+.gf b{font-size:.78rem;line-height:1}.gf small{font-size:.6rem;color:var(--muted);margin-bottom:3px}
+.gf.gI i{background:var(--accent)}.gf.gP i{background:var(--fg);opacity:.55}.gf.gB i{background:var(--muted);opacity:.5}
+.gf{max-height:none}.gf i{max-height:60px}
+.gf.need{border-color:var(--good);box-shadow:0 0 0 2px var(--good) inset}
+.gf.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.gf.cut::after{content:"✂";position:absolute;top:-2px;font-size:.7rem;color:var(--bad)}
+.box .ctn{border:2px solid var(--accent);border-radius:10px;padding:12px;display:grid;gap:8px}
+.box .ctn>small{color:var(--muted);font-family:var(--mono);font-size:.78rem}
+.box .st{display:flex;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--sunk);font-size:.9rem}
+.box .st-video{border-left:4px solid var(--accent)}.box .st-audio{border-left:4px solid var(--good)}.box .st-meta,.box .st-data{border-left:4px solid var(--muted)}
+.warn{color:var(--bad)}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.tcard{display:grid;gap:8px;align-content:start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;color:var(--fg);text-decoration:none}
+.tcard:hover{border-color:var(--accent)}.tcard p{font-size:.9rem;margin:0}
+.pill{font-size:.72rem;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted);white-space:nowrap}
+#eOrig,#eDec{width:100%;height:auto}
+</style>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}img{max-width:100%}
+.stage{grid-template-columns:minmax(0,1fr)}
+.chks2{display:grid;gap:6px}.chks2 label{font-size:.9rem}.chks2.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px}
+@media (max-width:700px){.chks2.two{grid-template-columns:minmax(0,1fr)}}
+.chks2 .chk{align-items:flex-start}.chks2 .chk input{margin-top:4px;flex:none}
+.step{display:grid;grid-template-columns:2em minmax(0,1fr);gap:10px;align-items:start}
+.stepn{width:2em;height:2em;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-family:var(--mono);font-weight:700;font-size:.85rem}
+.cmdrow{display:flex;gap:8px;align-items:flex-start}.cmdrow pre{flex:1;min-width:0}.cmdrow button{flex:none;font-size:.8rem;padding:6px 10px}
+table.wraptb td{white-space:normal;vertical-align:top}
+details summary{cursor:pointer;color:var(--muted);font-size:.92rem}
+.hotwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:18px;align-items:start}
+@media (max-width:900px){.hotwrap{grid-template-columns:minmax(0,1fr)}}
+figure.hot{margin:0;position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#fff}
+figure.hot img{display:block;width:100%;height:auto}
+.hdot{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;padding:0;border-radius:50%;background:var(--accent);color:var(--accent-ink);border:2px solid #fff;font-family:var(--mono);font-size:.72rem;font-weight:700;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.hdot.on{background:#121212;color:#ff7a1a;border-color:#ff7a1a;transform:translate(-50%,-50%) scale(1.25)}
+@media (max-width:600px){.hdot{width:20px;height:20px;font-size:.62rem}}
+.hotinfo{align-content:start;position:sticky;top:76px}
+.gal{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,280px);gap:16px;align-items:start}
+@media (max-width:900px){.gal{grid-template-columns:minmax(0,1fr)}}
+.gal img{width:100%;height:auto;border-radius:8px;border:1px solid var(--line)}
+.galtxt{font-size:.93rem}
+.anatop{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.phone{position:relative;width:270px;height:480px;flex:none;border-radius:18px;overflow:hidden;border:6px solid #222;background:#121212}
+.phone iframe{position:absolute;left:0;top:0;width:1080px;height:1920px;border:0;transform:scale(.25);transform-origin:0 0;pointer-events:none;background:#121212}
+.phload{position:absolute;inset:0;display:grid;place-items:center;color:#9c988f;font-size:.9rem;background:#121212;text-align:center;padding:12px}
+.anaside{flex:1 1 260px;min-width:0;display:grid;gap:10px}
+.lanes{position:relative;display:grid;gap:4px;padding-bottom:22px;cursor:pointer}
+.lane{display:grid;grid-template-columns:4.5em minmax(0,1fr);align-items:center}
+.lane>span{font-size:.76rem;color:var(--muted);font-family:var(--mono)}
+.lane>div{position:relative;height:30px;background:var(--sunk);border-radius:6px}
+.lane i{position:absolute;top:3px;bottom:3px;border-radius:5px;background:var(--surface);border:1px solid var(--line);color:var(--muted);font-style:normal;font-size:.68rem;padding:0 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:22px;font-family:var(--mono)}
+.lane i.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.lane u{position:absolute;top:8px;height:14px;background:var(--fg);opacity:.35;border-radius:3px}
+.lanes .head{position:absolute;top:0;bottom:18px;width:2px;background:var(--bad);z-index:2;left:4.5em}
+.lanes .ticks{position:absolute;left:4.5em;right:0;bottom:0;height:18px}.lanes .ticks b{position:absolute;font-size:.66rem;color:var(--muted);font-weight:400;transform:translateX(-50%)}
+.twscroll{max-height:280px;overflow:auto;margin-top:6px}
+#aTw tr.act td{color:var(--fg);background:var(--sunk)}#aTw tr td{color:var(--muted)}
+.pbar{width:80px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.pbar i{display:block;height:100%;width:0;background:var(--accent)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:700px){.pair{grid-template-columns:minmax(0,1fr)}}
+figure.runfig{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:grid;align-content:start}
+figure.runfig img{width:100%;height:auto;display:block;background:#1b1b1b}
+figure.runfig figcaption{padding:10px 14px 12px;font-size:.88rem;color:var(--muted)}figure.runfig figcaption b{display:block;color:var(--fg)}
+figure.runfig.bad{border-color:var(--bad)}figure.runfig.good{border-color:var(--good)}
+.flow button{min-width:118px}
+.loopinfo{min-height:120px}
+.ladder{margin-top:14px}
+.ladgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:18px;align-items:start}
+.ladgrid.wide{grid-template-columns:minmax(0,1fr)}
+@media (max-width:900px){.ladgrid{grid-template-columns:minmax(0,1fr)}}
+.fchip{font-size:.76rem;border:1px dashed var(--line);border-radius:999px;padding:2px 10px;color:var(--muted)}
+.fchip.ok{border-style:solid;border-color:var(--good);color:var(--good)}.fchip.ok::before{content:"✓ "}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ul.pf{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:.88rem}
+ul.pf li{padding:5px 10px;border-radius:6px;background:var(--sunk);border-left:4px solid var(--line)}
+ul.pf li b{font-family:var(--mono);font-size:.74rem;margin-right:8px}
+.pf-error{border-left-color:var(--bad)!important}.pf-error b{color:var(--bad)}
+.pf-warning{border-left-color:var(--accent)!important}.pf-warning b{color:var(--accent)}
+.pf-pass{border-left-color:var(--good)!important}.pf-pass b{color:var(--good)}
+.diff{display:grid;font-family:var(--mono);font-size:.8rem;background:var(--sunk)}
+.dl{display:grid;grid-template-columns:1.6em minmax(0,1fr);text-align:left;border:0;border-left:4px solid transparent;border-radius:0;padding:4px 10px;background:transparent;font-weight:400;color:var(--fg);font-size:.8rem}
+.dl code{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem}
+.dl.dadd{background:rgba(95,196,138,.12)}.dl.ddel{background:rgba(255,107,94,.12);color:var(--muted)}
+.dl:hover{border-left-color:var(--line)}
+.dl.sel{border-left-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.dl.bug{border-left-color:var(--bad)}.dl.bug.sel{border-left-color:var(--good);box-shadow:inset 0 0 0 1px var(--good)}
+.dl.fp{box-shadow:inset 0 0 0 1px var(--muted)}
+
+.rvgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:24px;align-items:start}
+@media (max-width:820px){.rvgrid{grid-template-columns:minmax(0,1fr)}}
+ol.tight{margin:0;padding-left:1.4em;display:grid;gap:4px;font-size:.9rem}
+pre.out{max-height:260px;overflow:auto}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <span class="brand">HyperFrames<span class="acc">／</span>實作</span>
+  <nav id="nav">
+    <a href="#setup">啟動</a><a href="#studio">Studio</a><span class="sep">｜</span>
+    <a href="#anatomy">底層</a><a href="#trap">兩套時間</a><a href="#cli">指令</a><span class="sep">｜</span>
+    <a href="#agent">AI 代理</a><a href="#ladder">提示階梯</a><a href="#builder">產生器</a><a href="#review">審查</a><span class="sep">｜</span>
+    <a href="#check">檢核</a>
+  </nav>
+  <button class="ghost theme" id="themeBtn" type="button" aria-label="切換深色／淺色">☾ 深色</button>
+</div></header>
+
+<main class="wrap">
+  <div class="hero">
+    <span class="eyebrow">多媒體系統・MS-115 日間部・W14–15 延伸實作</span>
+    <h1>在自己電腦跑起 <span class="acc">HyperFrames</span>，會操作、看得懂、能用提示詞指揮 AI</h1>
+    <p class="lede">HyperFrames 把一個 HTML 檔變成一支影片。這一頁跟著課堂專案「期末專案 10 秒預告」走三件事：先在 Studio 介面上操作，再打開原始碼看它怎麼運作，最後用 Claude 等 AI 代理靠提示詞修改影片，並學會檢查 AI 改得對不對。頁面上的提示詞都實際執行過，截圖和差異檔放在 repo 裡。</p>
+    <div class="views">
+      <div><b>介面</b><span>預覽、時間軸、Inspector、Variables、Lint、Renders</span></div>
+      <div><b>底層</b><span><code>data-start</code> 決定何時顯示，GSAP 決定怎麼動，CLI 逐格截圖再編碼</span></div>
+      <div><b class="acc">AI 代理</b><span>技能、專案記憶檔、提示詞五欄位、審查 AI 的修改</span></div>
+    </div>
+  </div>
+
+  <section class="bench" id="setup">
+    <div class="bench-head"><span class="eyebrow">第 1 步・環境</span><h2>四個指令把 Studio 打開</h2>
+      <p class="q">需要 Node.js 22.19 以上和 FFmpeg。Chrome 不用自己裝，第一次檢查或輸出時 CLI 會自動下載。選你的作業系統，照順序執行。</p></div>
+    <div class="cols">
+      <div class="ctrl">
+        <div><div class="lab" style="font-size:.92rem;margin-bottom:6px">作業系統</div><div class="seg" id="osSeg"></div></div>
+        <div class="try" id="osNote"></div>
+        <div class="stage" style="gap:8px"><b>開課前檢查</b><div class="chks2" id="setupChk"></div><p class="muted" id="setupCnt" style="font-size:.86rem"></p></div>
+      </div>
+      <div class="stage" id="setupSteps"></div>
+    </div>
+    <details style="margin-top:18px"><summary>常見問題</summary>
+      <div class="tablewrap" style="margin-top:10px"><table class="tb wraptb"><thead><tr><th>看到什麼</th><th>原因</th><th>怎麼做</th></tr></thead><tbody id="faqBody"></tbody></table></div>
+    </details>
+  </section>
+
+  <section class="bench" id="studio">
+    <div class="bench-head"><span class="eyebrow">第 2 步・介面導覽</span><h2>Studio 每一塊在做什麼</h2>
+      <p class="q">下圖是 <code>npm run dev</code> 打開的 Studio，載入課堂專案、播放頭停在 6 秒。點圖上的編號看說明。Studio 裡的修改會直接寫回 <code>index.html</code>，所以它和程式碼是同一份東西。</p></div>
+    <div class="hotwrap">
+      <figure class="hot" id="hotFig"><img src="img/studio-overview.jpg" alt="HyperFrames Studio 全畫面：左側合成清單，中間預覽，右側 Inspector，下方時間軸" width="1600" height="960"><div id="hotDots"></div></figure>
+      <div class="stage hotinfo" id="hotInfo"></div>
+    </div>
+    <div class="stage" style="margin-top:18px">
+      <div class="row" style="justify-content:space-between"><b>常用操作，實際畫面</b><div class="seg" id="galSeg"></div></div>
+      <div class="gal"><img id="galImg" alt="" width="1600" height="960"><div class="galtxt" id="galTxt"></div></div>
+    </div>
+    <div class="stage" style="margin-top:18px">
+      <b>課堂任務：在 Studio 完成這 8 件事</b>
+      <div class="chks2 two" id="taskChk"></div>
+      <p class="muted" id="taskCnt" style="font-size:.86rem"></p>
+    </div>
+  </section>
+
+  <div class="part"><b>底層</b><span>介面背後就是一個 HTML 檔：元素、時間屬性、一條暫停的時間軸</span></div>
+
+  <section class="bench" id="anatomy">
+    <div class="bench-head"><span class="eyebrow">第 3 步・拆開來看</span><h2>Studio 做的事，用 40 行程式也能做</h2>
+      <p class="q">右邊的手機畫面載入的是課堂專案的參考答案（12 秒版）。這裡沒有用 HyperFrames，而是本頁自己寫的小播放器，只做兩件事：依 <code>data-start</code>／<code>data-duration</code> 決定哪個場景顯示，再呼叫 <code>timeline.seek(t)</code> 把動畫停在第 t 秒。關掉其中一個開關，就知道它負責什麼。</p></div>
+    <div class="cols">
+      <div class="ctrl">
+        <label><span class="lab"><span>時間</span><b class="mono" id="aT">0.00 s</b></span><input type="range" id="aR" min="0" max="12" step="any" value="0"></label>
+        <div class="row"><button class="primary" id="aPlay">▶ 播放</button><button class="ghost" id="aPrev">−1 格</button><button class="ghost" id="aNext">+1 格</button></div>
+        <label class="chk"><input type="checkbox" id="aClip" checked>依 data-start 切換場景顯示</label>
+        <label class="chk"><input type="checkbox" id="aGsap" checked>每格呼叫 timeline.seek(t)</label>
+        <div class="stage" style="gap:10px;padding:14px"><b style="font-size:.92rem">變數（data-var-text、var(--accent)）</b>
+          <label>專案名稱<input type="text" id="vProject" maxlength="12"></label>
+          <label>一句話介紹<input type="text" id="vTagline" maxlength="20"></label>
+          <label class="chk">主色 <input type="color" id="vAccent" style="width:48px;height:30px;padding:0;border:0;background:none"></label>
+          <div class="row"><button class="ghost" id="vApply">套用變數</button><button class="ghost" id="vReset">還原</button></div>
+          <p class="muted" style="font-size:.82rem">副標的逐字動畫會依字數重算：試著改成更長或更短的一句話。</p>
+        </div>
+        <div class="try" id="aTry"><b>試試看</b>：把時間拉到 6 秒，關掉「依 data-start 切換」。四個場景疊在一起，最後一個（橘色結尾）蓋住了全部。</div>
+      </div>
+      <div class="stage">
+        <div class="anatop">
+          <div class="phone"><iframe id="aFrame" title="課堂專案合成預覽" scrolling="no"></iframe><div class="phload" id="aLoad">載入中…</div></div>
+          <div class="anaside">
+            <b style="font-size:.92rem">輸出時，CLI 在背景做的事</b>
+<pre class="code" id="aLoop">for (frame = 0; frame &lt; 360; frame++) {
+  t = frame / 30
+  showClips(t)        // data-start ≤ t &lt; start+duration
+  timeline.seek(t)    // GSAP 算出這一格的樣子
+  screenshot()        // Chrome 截一張圖
+}
+ffmpeg 把 360 張圖編成 MP4</pre>
+            <div class="stats"><div class="stat"><div class="v" id="aFrameN">0</div><div class="k">目前第幾格（30 fps）</div></div><div class="stat"><div class="v" id="aScene">hook</div><div class="k">正在顯示的場景</div></div></div>
+          </div>
+        </div>
+        <div class="lanes" id="aLanes"></div>
+        <div><b style="font-size:.92rem">GSAP 時間軸上的每一段動畫</b><span class="muted" style="font-size:.82rem">（亮起來的是此刻正在動的）</span>
+          <div class="tablewrap twscroll"><table class="tb"><thead><tr><th>元素</th><th>屬性</th><th>開始</th><th>結束</th><th>進度</th></tr></thead><tbody id="aTw"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bench" id="trap">
+    <div class="bench-head"><span class="eyebrow">第 4 步・最常踩的坑</span><h2>搬場景要改兩個地方：顯示時間和動畫時間</h2>
+      <p class="q">練習 L5 要在 3 秒處插入一個新場景，後面的場景往後 2 秒。左邊只用 <code>npx hyperframes timeline move "#points" 5</code> 搬動：CLI 改了 <code>data-start</code>，但 GSAP 裡寫死的 3.1、3.4 秒沒動。右邊是請 AI 把動畫時間改寫成「場景起點常數 + 偏移」之後的結果。</p></div>
+    <div class="pair">
+      <figure class="runfig bad"><img src="img/run-L5-cli-move-only.jpg" alt="只改 data-start 的截圖：3.5 秒全黑，5.05 秒重點清單已直接出現" loading="lazy" width="900" height="1089"><figcaption><b>只改 data-start</b>3.5 秒整片黑（新場景還沒做）；5.05 秒清單已經整個出現，因為它的進場動畫在 3.4–4.4 秒就「播完」了。</figcaption></figure>
+      <figure class="runfig good"><img src="img/run-L5.jpg" alt="改成場景常數後的截圖：痛點場景依序出現，重點與結尾正常進場" loading="lazy" width="900" height="1089"><figcaption><b>data-start 和動畫時間一起改</b>3–5 秒是新的痛點場景，5.6 秒重點清單正在逐條進場，結尾也正常。</figcaption></figure>
+    </div>
+    <div class="cols" style="margin-top:18px">
+<pre class="code">&lt;!-- 顯示時間：Studio 拖曳、CLI move 會改這裡 --&gt;
+&lt;section id="points" class="scene clip"
+         data-start="5" data-duration="4.5"&gt;</pre>
+<pre class="code">// 動畫時間：要自己（或請 AI）一起改
+const PAIN = 3, POINTS = 5, CTA = 9.5;
+tl.fromTo("#points-head", {y:30, opacity:0},
+  {y:0, opacity:1, duration:0.4}, POINTS + 0.1);</pre>
+    </div>
+    <p class="muted" style="margin-top:12px;font-size:.9rem">HyperFrames 官方建議把每個場景拆成 <code>compositions/*.html</code> 子合成，子合成裡的時間從 0 起算，搬動掛載點時動畫會跟著走。課堂範本刻意寫成單一檔，讓大家先看懂兩套時間，代價是 <code>check</code> 會出現 <code>nested_structure_needs_subcomposition</code> 警告。</p>
+  </section>
+
+  <section class="bench" id="cli">
+    <div class="bench-head"><span class="eyebrow">第 5 步・指令地圖</span><h2>Studio 能做的，CLI 幾乎都能做，AI 代理用的就是這些指令</h2>
+      <p class="q">照工作順序排列。點卡片看實際輸出（都是在課堂專案上執行的結果）。<code>npm run dev／check／render</code> 是 <code>package.json</code> 裡包好的捷徑，版本鎖在 0.10.10。</p></div>
+    <div class="flow" id="cliFlow"></div>
+    <div class="stage" id="cliOut" style="margin-top:12px"></div>
+  </section>
+
+  <div class="part"><b>AI 代理</b><span>讓 Claude 讀懂專案、照規則修改、自己檢查，人負責指定與驗收</span></div>
+
+  <section class="bench" id="agent">
+    <div class="bench-head"><span class="eyebrow">第 6 步・設定代理</span><h2>代理要先有技能和專案記憶，才不會亂改</h2>
+      <p class="q">Claude Code、Codex、Gemini CLI 這類 AI 代理可以讀檔、改檔、執行指令。HyperFrames 提供兩樣東西讓它們上手：<b>技能</b>（框架的規則與做法）和專案裡的 <b><code>CLAUDE.md</code>／<code>AGENTS.md</code></b>（這個專案的規則）。</p></div>
+    <div class="zgrid">
+      <div class="zcard"><h3>① 安裝技能</h3>
+<pre class="code">npx hyperframes@0.10.10 skills</pre>
+        <p style="font-size:.9rem">會裝進 <code>~/.claude/skills/</code>（Claude Code）和 <code>~/.agents/skills/</code>（Codex、Gemini CLI 等）。裝好要開新的代理對話才會載入。</p>
+        <div class="tablewrap"><table class="tb"><tbody id="skillBody"></tbody></table></div>
+        <p class="muted" style="font-size:.82rem">安裝完 CLI 會提醒：技能以代理的完整權限執行，用之前先看過內容。</p>
+      </div>
+      <div class="zcard"><h3>② 專案記憶檔</h3>
+        <p style="font-size:.9rem"><code>init</code> 會自動產生 <code>CLAUDE.md</code> 和 <code>AGENTS.md</code>（內容相同，給不同代理讀）。代理每次開工都先讀它。課堂範本在最後加了一段老師的規則：</p>
+<pre class="code" id="rulesPre"></pre>
+        <p class="muted" style="font-size:.82rem">把你們組的規則也寫進去，例如主色、字級、哪些檔案不能動。</p>
+      </div>
+    </div>
+    <div class="stage" style="margin-top:18px">
+      <div class="row" style="justify-content:space-between"><b>③ 技能規定的工作迴圈</b><span class="muted" style="font-size:.86rem">點每一步看代理在做什麼、人在做什麼</span></div>
+      <div class="flow" id="loopFlow"></div>
+      <div class="loopinfo" id="loopInfo"></div>
+    </div>
+    <div class="stage" style="margin-top:18px">
+      <b>④ Studio 和代理怎麼接起來</b>
+      <div class="cols" style="gap:18px">
+        <img src="img/studio-tagline.jpg" alt="在 Studio 選取副標元素，右側 Inspector 顯示文字內容" loading="lazy" width="1600" height="960" style="border-radius:8px;border:1px solid var(--line)">
+        <div style="display:grid;gap:10px;font-size:.92rem">
+          <p>在 Studio 點選一個元素，再叫代理執行：</p>
+<pre class="code">npx hyperframes preview --context --json</pre>
+          <p>它會讀到你選了什麼（實際輸出）：</p>
+<pre class="code">"selection": {
+  "sourceFile": "index.html",
+  "currentTime": 2.033,
+  "target": { "id": "hook-tagline",
+              "selector": "#hook-tagline" },
+  "textContent": "三秒找到能自習的教室"
+}</pre>
+          <p>人用滑鼠「指」，代理用程式碼「改」。Lint 對話框裡也有 <b>Copy to Agent</b> 按鈕，可以把錯誤清單整段複製給代理。</p>
+          <p class="muted" style="font-size:.84rem">Studio 右側的「Describe a change to the agent」和右上角「Make editing easier」會導向 HeyGen 的桌面 App（Framey）。課堂不需要；我們用終端機裡的代理，每一步做了什麼都看得到。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bench" id="ladder">
+    <div class="bench-head"><span class="eyebrow">第 7 步・提示詞階梯</span><h2>六階練習，每一階都實際跑過</h2>
+      <p class="q">在同一個專案上由淺入深。每一階開始前先 <code>git commit</code>，改壞了 <code>git checkout .</code> 就回來。下面的結果是 Claude 照提示詞執行後的真實輸出；你的 AI 不一定寫得一樣，但驗收標準一樣。</p></div>
+    <div class="flow" id="ladFlow"></div>
+    <div class="ladder" id="ladBody"></div>
+  </section>
+
+  <section class="bench" id="builder">
+    <div class="bench-head"><span class="eyebrow">第 8 步・自己寫提示詞</span><h2>好提示有五個欄位：技能、範圍、數字、不准、驗收</h2>
+      <p class="q">填左邊，右邊組出提示詞並做健檢。重點是把形容詞換成數字：「順一點」換成 ease 名稱，「快一點」換成秒數。</p></div>
+    <div class="cols">
+      <div class="ctrl form">
+        <div class="row"><button class="ghost" id="bEx1">範例：L3 動效</button><button class="ghost" id="bEx2">範例：壞提示</button><button class="ghost" id="bClr">清空</button></div>
+        <label class="chk"><input type="checkbox" id="bSkill" checked>用 /hyperframes 技能</label>
+        <label>範圍：只改哪裡<input type="text" id="bScope" placeholder="index.html 裡 #points 場景"></label>
+        <label>要做什麼<textarea id="bGoal" placeholder="三個重點依序進場"></textarea></label>
+        <div class="grid2">
+          <label>從什麼時候開始（秒）<input type="text" id="bStart" placeholder="3.4"></label>
+          <label>每段多久（秒）<input type="text" id="bDur" placeholder="0.5"></label>
+          <label>間隔（秒）<input type="text" id="bGap" placeholder="0.3"></label>
+          <label>位移<input type="text" id="bMove" placeholder="從下方 40px"></label>
+        </div>
+        <label>ease<select id="bEase"><option value="">（不指定）</option><option>power2.out</option><option>power3.out</option><option>power4.out</option><option>back.out(1.6)</option><option>expo.out</option><option>steps(10)</option><option>none</option></select></label>
+        <div><div style="font-size:.92rem;margin-bottom:4px">不准</div><div class="chks" id="bNo"></div></div>
+        <label>驗收：snapshot 哪幾秒<input type="text" id="bSnap" placeholder="3.5,3.9,4.4"></label>
+      </div>
+      <div class="stage">
+        <div class="row" style="justify-content:space-between"><b>提示詞</b><button class="ghost" id="bCopy">複製</button></div>
+        <pre class="code" id="bOut"></pre>
+        <div class="row"><b>健檢</b><span class="pill" id="bScore"></span></div>
+        <ul class="pf" id="bLint"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="bench" id="review">
+    <div class="bench-head"><span class="eyebrow">第 9 步・審查</span><h2>AI 說「完成了」，你要能看出哪裡不對</h2>
+      <p class="q">下面是一段<b>故意寫壞</b>的 AI 修改（綠色是新增的行）。提示詞只要求「讓結尾更有活力」。點你覺得有問題的行，再按「對答案」。</p></div>
+    <div class="rvgrid">
+      <div class="stage" style="padding:0;overflow:hidden"><div class="diff" id="rvDiff"></div></div>
+      <div class="ctrl">
+        <div class="row"><button class="primary" id="rvCheck">對答案</button><button class="ghost" id="rvReset">重來</button></div>
+        <p id="rvScore" class="muted"></p>
+        <ul class="pf" id="rvOut"></ul>
+        <div class="stage" style="gap:6px"><b>每次都問這七個問題</b><ol class="tight" id="rvList"></ol></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bench" id="check">
+    <div class="bench-head"><span class="eyebrow">檢核</span><h2>做完實作，檢查一下</h2><p class="q">點選答案，會立刻告訴你對不對和原因。</p></div>
+    <div class="qz" id="qz"></div>
+    <p class="muted" style="margin-top:12px" id="qzScore"></p>
+  </section>
+</main>
+
+<footer><div class="wrap" style="display:grid;gap:12px">
+  <div class="links">
+    <a href="https://github.com/willismax/MediaSystem-Python-Course/tree/main/course-115-v2/hyperframes-lab" target="_blank" rel="noopener">課堂專案：starter、參考答案、執行紀錄</a>
+    <a href="https://github.com/willismax/MediaSystem-Python-Course/blob/main/course-115-v2/hyperframes-lab/PROMPTS.md" target="_blank" rel="noopener">PROMPTS.md：提示詞階梯全文</a>
+    <a href="https://colab.research.google.com/github/willismax/MediaSystem-Python-Course/blob/main/course-115-v2/colab/HyperFrames_CLI%E5%AF%A6%E4%BD%9C.ipynb" target="_blank" rel="noopener">Colab：HyperFrames CLI 實作</a>
+    <a href="https://hyperframes.heygen.com/" target="_blank" rel="noopener">HyperFrames 官方文件</a>
+    <a href="../w14-15/">回到 W14–15 從 PRD 到短影音</a>
+  </div>
+  <p>本頁示範的 HyperFrames 版本是 0.10.10（2026 年 12 月）。這一頁不會上傳任何資料；播放器只在你的瀏覽器裡執行。</p>
+</div></footer>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+function seg(id,opts,val,cb,fmt=v=>v){const el=$(id);el.innerHTML=opts.map(o=>`<button type="button" data-v="${esc(o)}">${esc(fmt(o))}</button>`).join('');const set=v=>{el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v==String(v)));cb(v)};el.addEventListener('click',e=>{const b=e.target.closest('button');if(b)set(b.dataset.v)});set(val);return set}
+function copyText(t,btn){const done=()=>{const o=btn.textContent;btn.textContent='已複製';setTimeout(()=>btn.textContent=o,1200)};
+ try{navigator.clipboard.writeText(t).then(done,fallback)}catch(e){fallback()}
+ function fallback(){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){}ta.remove()}}
+function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem('hf-'+k)||'null');localStorage.setItem('hf-'+k,JSON.stringify(v))}catch(e){return null}}
+function checklist(id,cntId,items,key,fmt){const box=$(id);let st=store(key)||{};
+ box.innerHTML=items.map((t,i)=>`<label class="chk"><input type="checkbox" data-i="${i}" ${st[i]?'checked':''}><span>${t}</span></label>`).join('');
+ const upd=()=>{const n=Object.values(st).filter(Boolean).length;$(cntId).textContent=fmt(n,items.length)};
+ box.addEventListener('change',e=>{const i=e.target.dataset.i;if(i==null)return;st[i]=e.target.checked;store(key,st);upd()});upd()}
+const REPO='https://github.com/willismax/MediaSystem-Python-Course/blob/main/course-115-v2/hyperframes-lab/';
+const TREE='https://github.com/willismax/MediaSystem-Python-Course/tree/main/course-115-v2/hyperframes-lab/';
+
+/* ---------- 1. setup ---------- */
+const CLONE=['git clone https://github.com/willismax/MediaSystem-Python-Course.git','cd MediaSystem-Python-Course/course-115-v2/hyperframes-lab/starter'];
+const OS={
+ 'Windows':{note:'用 PowerShell 或 Windows Terminal。裝完 Node、FFmpeg 要<b>關掉終端機重開</b>，PATH 才會生效。',
+  steps:[['確認 Node.js 版本',['node -v'],'要看到 v22.19 以上。沒有的話：winget install OpenJS.NodeJS.LTS'],
+   ['安裝 FFmpeg',['winget install Gyan.FFmpeg','ffmpeg -version'],'第二行有印出版本資訊就成功'],
+   ['下載課堂專案',CLONE,'沒有 git 也可以在 GitHub 按 Code → Download ZIP'],
+   ['健康檢查',['npx hyperframes@0.10.10 doctor'],'Node、FFmpeg、Chrome 打勾即可；whisper、Kokoro、Docker 是選用功能'],
+   ['打開 Studio',['npm run dev'],'瀏覽器自動開 http://localhost:3002 ，終端機視窗不要關']]},
+ 'macOS':{note:'用「終端機」App。沒有 Homebrew 的話先到 brew.sh 安裝。',
+  steps:[['安裝 Node.js 與 FFmpeg',['brew install node ffmpeg','node -v'],'要看到 v22.19 以上'],
+   ['下載課堂專案',CLONE,''],
+   ['健康檢查',['npx hyperframes@0.10.10 doctor'],'Node、FFmpeg、Chrome 打勾即可'],
+   ['打開 Studio',['npm run dev'],'瀏覽器自動開 http://localhost:3002']]},
+ 'Linux':{note:'Ubuntu／Debian 為例。發行版內建的 Node 通常太舊，用 nvm 裝。',
+  steps:[['安裝 Node.js 22',['curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash','nvm install 22','node -v'],'裝完 nvm 要重開終端機'],
+   ['安裝 FFmpeg',['sudo apt-get install -y ffmpeg'],''],
+   ['下載課堂專案',CLONE,''],
+   ['健康檢查',['npx hyperframes@0.10.10 doctor'],'缺 Chrome 相依套件時，doctor 會列出要裝的 apt 套件'],
+   ['打開 Studio',['npm run dev'],'瀏覽器打開 http://localhost:3002']]},
+ 'Codespaces':{note:'電腦不能裝軟體時用：在 GitHub repo 頁面按 Code → Codespaces → Create。Studio 會透過「連接埠」分頁轉出來。',
+  steps:[['確認 Node.js 版本',['node -v','nvm install 22'],'已是 22.19 以上就跳過第二行'],
+   ['安裝 FFmpeg',['sudo apt-get update && sudo apt-get install -y ffmpeg'],''],
+   ['進到課堂專案',['cd course-115-v2/hyperframes-lab/starter'],'Codespaces 已經幫你 clone 好了'],
+   ['健康檢查',['npx hyperframes@0.10.10 doctor'],''],
+   ['打開 Studio',['npm run dev -- --no-open'],'到「連接埠」分頁，點 3002 旁的地球圖示開啟']]}
+};
+function setupUpd(os){const o=OS[os];$('#osNote').innerHTML=o.note;
+ $('#setupSteps').innerHTML=o.steps.map(([t,cmds,tip],i)=>`<div class="step"><div class="stepn">${i+1}</div><div style="display:grid;gap:6px;min-width:0"><b>${t}</b><div class="cmdrow"><pre class="code">${esc(cmds.join('\n'))}</pre><button class="ghost cp" type="button" data-c="${esc(cmds.join('\n'))}">複製</button></div>${tip?`<span class="muted" style="font-size:.86rem">${esc(tip)}</span>`:''}</div></div>`).join('')
+ +`<div class="step"><div class="stepn">＋</div><div style="display:grid;gap:6px;min-width:0"><b>選用：給 AI 代理用的技能、關閉使用統計</b><div class="cmdrow"><pre class="code">npx hyperframes@0.10.10 skills\nnpx hyperframes@0.10.10 telemetry disable</pre><button class="ghost cp" type="button" data-c="npx hyperframes@0.10.10 skills\nnpx hyperframes@0.10.10 telemetry disable">複製</button></div><span class="muted" style="font-size:.86rem">技能會寫進家目錄，教室電腦還原後要重裝</span></div></div>`;
+ store('os',os)}
+$('#setupSteps').addEventListener('click',e=>{const b=e.target.closest('button.cp');if(b)copyText(b.dataset.c.replace(/\\n/g,'\n'),b)});
+seg('#osSeg',Object.keys(OS),store('os')||'Windows',setupUpd);
+checklist('#setupChk','#setupCnt',['node -v 是 22.19 以上','ffmpeg -version 有輸出','doctor 的 Node、FFmpeg、Chrome 都打勾','Studio 打開，看得到「空教室雷達」','按播放能看到動畫'],'setup',(n,t)=>`完成 ${n}／${t}`);
+const FAQ=[['Unsupported engine、SyntaxError、npm 一堆紅字','Node 太舊','node -v 確認；裝 22 LTS 後重開終端機'],
+ ['ffmpeg 不是內部或外部命令','FFmpeg 沒裝或 PATH 沒更新','重新安裝後關閉所有終端機再開'],
+ ['Port 3002 is already in use','已經有一個 Studio 在跑','npx hyperframes preview --list 看是哪一個；或 npm run dev -- --port 3010'],
+ ['預覽一片空白、動畫不動','瀏覽器抓不到 GSAP（教室網路擋 CDN）','範本用 gsap 3.15.0，CLI 內建這個版本的離線副本；換成其他版本就需要網路'],
+ ['中文字變成方塊或字型不對','字型沒有用 @font-face 指到專案檔案','不要刪 index.html 開頭的 @font-face；罕用字不在子集內，會改用系統字型'],
+ ['render 很慢或卡住','沒有 GPU 時用軟體繪圖','先用 -q draft 試輸出；測試環境 12 秒影片約 17 秒，沒有 GPU 的電腦會更久'],
+ ['代理說找不到 /hyperframes 技能','技能沒裝，或裝完沒開新對話','npx hyperframes@0.10.10 skills，然後開新的代理對話']];
+$('#faqBody').innerHTML=FAQ.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
+
+/* ---------- 2. studio ---------- */
+const HOT=[
+ [70,64,'合成清單','Compositions 分頁列出專案裡的合成。<code>index ROOT</code> 是根合成；如果專案有 <code>compositions/*.html</code> 子合成也會列在這裡。右邊的下載鈕可以單獨輸出某個合成。'],
+ [210,64,'素材、程式碼、元件庫','<b>Assets</b>：匯入圖片、影片、音樂。<b>Code</b>：直接編輯 HTML，存檔後預覽立刻更新。<b>Catalog</b>：官方動畫區塊庫（registry），也可以用 <code>npx hyperframes catalog</code>、<code>add</code> 從終端機安裝。'],
+ [190,574,'Lint','紅色數字是 lint 發現的問題。點開會列出每一條和修法，還有 <b>Copy to Agent</b> 按鈕，可以整段複製給 AI 代理。'],
+ [780,300,'預覽畫面','點一下選取元素，拖曳可框選多個。選取後右側 Inspector 會顯示它的屬性。手機直式影片在這裡看起來比較小，可以用下方的全螢幕按鈕。'],
+ [1088,115,'預覽工具','由左到右：尺規、安全區參考線（90% 動作安全、80% 標題安全）、對齊吸附、格線。做直式短影音時建議一直開著安全區參考線。'],
+ [780,568,'播放列','拖動進度條、播放、音量、播放速度、循環、全螢幕。目前時間 06/12 秒。'],
+ [1006,20,'Capture','把目前這一格存成圖片，適合放進報告或 PRD。'],
+ [1215,64,'Design（Inspector）','選取元素後，這裡可以改文字內容、字型、字級、字重、對齊、顏色。改動會<b>直接寫回 index.html</b>。欄位旁的 <code>var</code> 標記表示可以綁到變數。'],
+ [1370,64,'Layers、Renders、Variables、Blur','<b>Layers</b>：場景裡的元素樹。<b>Renders</b>：輸出設定與歷次輸出的影片。<b>Variables</b>：<code>&lt;html&gt;</code> 上宣告的變數，改了立即預覽，也可複製批次輸出指令。<b>Blur</b>：動態模糊（Beta）。'],
+ [150,656,'時間軸工具','復原／重做、選取工具、連結選取、吸附、波紋編輯（ripple，刪除後後面自動補上）、在播放頭加關鍵影格、自動把手動調整記成關鍵影格、在播放頭切開、加節拍點。'],
+ [640,729,'軌道與片段','每個有 <code>data-start</code> 的元素是一個片段：Hook、Pain、Points、Cta。長度就是 <code>data-duration</code>。拖曳、裁切會改這兩個屬性，<b>但不會改 GSAP 動畫時間</b>（見「兩套時間」）。'],
+ [1460,656,'時間軸縮放','縮放滑桿、Fit 讓整支影片塞滿寬度。片段很短時放大才點得到。'],
+ [1520,20,'Export 與 Share','<b>Export</b> 打開 Renders 面板：選格式（MP4、WebM、MOV、GIF…）、解析度、fps、品質，輸出到專案的 <code>renders/</code>。<b>Share</b> 會上傳到 HeyGen 產生連結，需要登入，課堂不必用。'],
+ [1360,20,'Make editing easier','HeyGen 桌面 App（Framey）的下載入口。不是必要元件，Studio 和 CLI 已足夠完成課程。']];
+let hotOn=0;
+function hotUpd(i){hotOn=i;const h=HOT[i];document.querySelectorAll('.hdot').forEach((d,j)=>d.classList.toggle('on',j===i));
+ $('#hotInfo').innerHTML=`<span class="eyebrow">${i+1}／${HOT.length}</span><h3 style="font-size:1.15rem">${h[2]}</h3><p style="font-size:.95rem">${h[3]}</p><div class="row"><button class="ghost" type="button" id="hPrev">← 上一個</button><button class="ghost" type="button" id="hNext">下一個 →</button></div>`;
+ $('#hPrev').onclick=()=>hotUpd((i+HOT.length-1)%HOT.length);$('#hNext').onclick=()=>hotUpd((i+1)%HOT.length)}
+$('#hotDots').innerHTML=HOT.map((h,i)=>`<button type="button" class="hdot" style="left:${h[0]/16}%;top:${h[1]/9.6}%" aria-label="${i+1}：${h[2]}">${i+1}</button>`).join('');
+$('#hotDots').addEventListener('click',e=>{const b=e.target.closest('.hdot');if(b)hotUpd([...b.parentNode.children].indexOf(b))});
+hotUpd(0);
+const GAL={'選取元素':['studio-select','在預覽畫面點「它能做什麼？」。藍框出現，右側 Inspector 切到 Text，CONTENT 欄位就是 HTML 裡的文字，時間軸上 Points 片段也同時被選取。'],
+ '改字寫回原始碼':['studio-edit-text','在 CONTENT 改成「它能幫你什麼？」，按 Tab 離開。預覽立刻更新；打開 index.html 會看到 &lt;h2 id="points-head"&gt; 的內容已經改了。<code>npx hyperframes history</code> 會記下一筆「You · Edit text」。'],
+ 'Variables':['studio-variables','專案名稱、一句話、三個重點、組別、主色都宣告成變數。選取元素時上方會出現「Bind selected」，可以把文字、顏色直接綁到變數。下方 USE THIS TEMPLATE 提供批次輸出指令。'],
+ 'Code':['studio-code','左側檔案樹，右側編輯器。CLAUDE.md、AGENTS.md 是給 AI 代理讀的專案規則。'],
+ 'Layers':['studio-layers','場景裡的元素樹。這裡選的是 Pain 場景：三張教室卡和它們的紅字。'],
+ 'Renders':['studio-renders','Export 之後在這裡選格式、解析度、fps、品質。下方是輸出紀錄，這兩支是 L6 批次輸出的結果。'],
+ 'Lint':['studio-lint','課堂範本刻意寫成單一檔，所以會看到 nested_structure 的提醒（Studio 標紅色，CLI check 視為 warning）。其他項目都應該清掉。'],
+ '安全區':['studio-safe','開啟安全區參考線：外框 90% 是動作安全區，內框 80% 是標題安全區。社群平台的介面還會再蓋掉右側和底部，CLI check 會另外檢查。'],
+ 'Catalog':['studio-catalog','官方元件庫：字幕樣式、文字動畫、轉場、特效。上方是桌面 App 的廣告卡，不用理它。']};
+seg('#galSeg',Object.keys(GAL),'選取元素',k=>{const g=GAL[k];$('#galImg').src='img/'+g[0]+'.jpg';$('#galImg').alt='Studio 畫面：'+k;$('#galTxt').innerHTML=g[1]});
+checklist('#taskChk','#taskCnt',['拖進度條到 4 秒，看到「每間教室都有人？」','打開安全區參考線','點選開場標題，在 Inspector 看它的字級','在 Variables 把專案名稱改成你們組的專題名','用 Design 面板改一行字，再到 Code 分頁確認原始碼變了','點時間軸上的 Points 片段，看它的開始秒數','打開 Lint，數數有幾條、各是什麼','Export 一支 MP4（品質選 Standard）'],'tasks',(n,t)=>`完成 ${n}／${t}`);
+
+/* ---------- 3. anatomy player ---------- */
+const DUR=12,FPS=30;let A={t:0,play:false,last:0,win:null,tl:null,clips:[],tw:[],vars:null,defs:null};
+const VDEF={project:'空教室雷達',tagline:'三秒找到能自習的教室',accent:'#ff7a1a'};
+function varsFromInputs(){return{project:$('#vProject').value||VDEF.project,tagline:$('#vTagline').value||VDEF.tagline,accent:$('#vAccent').value||VDEF.accent}}
+function fillVarInputs(v){$('#vProject').value=v.project;$('#vTagline').value=v.tagline;$('#vAccent').value=v.accent}
+let SRC=null;
+async function loadComp(){
+ $('#aLoad').hidden=false;$('#aLoad').textContent='載入中…';
+ try{if(!SRC)SRC=await fetch('demo/index.html').then(r=>{if(!r.ok)throw 0;return r.text()})}catch(e){$('#aLoad').textContent='載入失敗：請用 GitHub Pages 網址開啟本頁';return}
+ const decl=(()=>{const m=SRC.match(/data-composition-variables='([\s\S]*?)'/);try{return JSON.parse(m[1])}catch(e){return[]}})();
+ const vals={};decl.forEach(d=>vals[d.id]=d.default);Object.assign(vals,A.vars||{});A.defs=vals;
+ const pre=`<script>window.__HFVARS=${JSON.stringify(vals).replace(/</g,'\\u003c')};window.__hyperframes={getVariables:function(){return window.__HFVARS}};window.__timelines={};<\/script>`;
+ const html=SRC.replace(/<head>/i,'<head>'+pre);
+ const f=$('#aFrame');f.onload=()=>initFrame(vals);f.srcdoc=html}
+function initFrame(vals){const w=$('#aFrame').contentWindow;let tries=0;
+ const go=()=>{if(!w.__timelines||!w.__timelines.main){if(++tries>80){$('#aLoad').textContent='動畫引擎（GSAP）載入失敗，請檢查網路';return}return setTimeout(go,100)}
+  A.win=w;A.tl=w.__timelines.main;A.tl.pause();const d=w.document;
+  d.querySelectorAll('[data-var-text]').forEach(el=>{const k=el.getAttribute('data-var-text');if(vals[k]!=null)el.textContent=vals[k]});
+  Object.entries(vals).forEach(([k,v])=>{if(/^#[0-9a-f]{3,8}$/i.test(String(v)))d.documentElement.style.setProperty('--'+k,v)});
+  A.clips=[...d.querySelectorAll('#root [data-start]')].map(el=>({el,id:el.id,s:+el.dataset.start,d:+el.dataset.duration}));
+  A.tw=A.tl.getChildren(true,true,false).map(tw=>{const tg=tw.targets()[0];const SKIP=['duration','ease','immediateRender','overwrite','startAt','data','runBackwards','stagger','id','transformOrigin','parent','delay','lazy','callbackScope'];
+   const fr=tw.vars.startAt||{};const fmtv=v=>typeof v==='number'?+v.toFixed(2):String(v).replace(/^inset\((.*)\)$/,'inset($1)');
+   const props=Object.keys(tw.vars).filter(k=>!SKIP.includes(k)).map(k=>k in fr?`${k} ${fmtv(fr[k])}→${fmtv(tw.vars[k])}`:`${k}→${fmtv(tw.vars[k])}`);
+   return{tw,id:tg&&tg.id?'#'+tg.id:'?',props:props.join('，'),s:tw.startTime(),e:tw.startTime()+tw.duration()}}).sort((a,b)=>a.s-b.s);
+  $('#aTw').innerHTML=A.tw.map((r,i)=>`<tr data-i="${i}"><td class="mono">${esc(r.id)}</td><td class="mono">${esc(r.props)}</td><td class="num">${r.s.toFixed(2)}</td><td class="num">${r.e.toFixed(2)}</td><td><div class="pbar"><i></i></div></td></tr>`).join('');
+  lanesDraw();$('#aLoad').hidden=true;render()};go()}
+function lanesDraw(){const ticks=Array.from({length:DUR+1},(_,i)=>`<b style="left:${i/DUR*100}%">${i}</b>`).join('');
+ $('#aLanes').innerHTML=`<div class="lane"><span>clip</span><div id="aLane">${A.clips.map(c=>`<i data-s="${c.s}" style="left:${c.s/DUR*100}%;width:${c.d/DUR*100}%">${esc(c.id)} ${c.s}–${+(c.s+c.d).toFixed(2)}s</i>`).join('')}</div></div><div class="lane"><span>GSAP</span><div id="aLaneG">${A.tw.map(r=>`<u style="left:${r.s/DUR*100}%;width:${Math.max(.4,(r.e-r.s)/DUR*100)}%"></u>`).join('')}</div></div><div class="head" id="aHead"></div><div class="ticks">${ticks}</div>`}
+function render(){const t=A.t;$('#aR').value=t;$('#aT').textContent=t.toFixed(2)+' s';$('#aFrameN').textContent=Math.min(DUR*FPS-1,Math.round(t*FPS));
+ if(!A.tl)return;const useClip=$('#aClip').checked,useG=$('#aGsap').checked;
+ let on=[];A.clips.forEach(c=>{const vis=!useClip||(t>=c.s&&t<c.s+c.d)||(t>=DUR-1e-6&&c.s+c.d>=DUR-1e-6);c.el.style.visibility=vis?'visible':'hidden';if(t>=c.s&&t<c.s+c.d)on.push(c.id)});
+ $('#aScene').textContent=useClip?(on[0]||'—'):'全部';
+ if(useG)A.tl.seek(t,false);
+ document.querySelectorAll('#aTw tr').forEach(tr=>{const r=A.tw[+tr.dataset.i];const p=Math.max(0,Math.min(1,(t-r.s)/Math.max(1e-6,r.e-r.s)));tr.classList.toggle('act',useG&&t>=r.s&&t<=r.e);tr.querySelector('i').style.width=(useG?p*100:0)+'%'});
+ const h=$('#aHead');if(h)h.style.left=`calc(4.5em + (100% - 4.5em) * ${t/DUR})`;
+ const lane=$('#aLane');if(lane)lane.querySelectorAll('i').forEach((el,i)=>el.classList.toggle('on',on.includes(A.clips[i].id)))}
+function setT(t){A.t=Math.max(0,Math.min(DUR,t));render()}
+$('#aR').addEventListener('input',e=>{A.play=false;playBtn();setT(+e.target.value)});
+$('#aPrev').onclick=()=>{A.play=false;playBtn();setT(Math.round(A.t*FPS-1)/FPS)};
+$('#aNext').onclick=()=>{A.play=false;playBtn();setT(Math.round(A.t*FPS+1)/FPS)};
+function playBtn(){$('#aPlay').textContent=A.play?'❚❚ 暫停':'▶ 播放'}
+$('#aPlay').onclick=()=>{A.play=!A.play;if(A.play&&A.t>=DUR-0.01)A.t=0;A.last=performance.now();playBtn();if(A.play)requestAnimationFrame(loop)};
+function loop(now){if(!A.play)return;const dt=(now-A.last)/1000;A.last=now;A.t+=dt;if(A.t>=DUR){A.t=DUR;A.play=false;playBtn()}render();if(A.play)requestAnimationFrame(loop)}
+$('#aClip').onchange=()=>{render();tryMsg()};
+$('#aGsap').onchange=()=>{if(!$('#aGsap').checked&&A.tl)A.tl.seek(0,false);render();tryMsg()};
+function tryMsg(){const c=$('#aClip').checked,g=$('#aGsap').checked;
+ $('#aTry').innerHTML=!c&&g?'<b>現在</b>：四個場景同時顯示，後寫的 <code>#cta</code> 疊在最上面，所以幾乎任何時間都只看到橘色結尾。<code>data-start</code> 的工作就是「這一秒該露出哪些元素」。'
+ :c&&!g?'<b>現在</b>：場景會換，但每個元素都停在動畫第 0 秒的狀態（透明、還沒長出來）。動畫是 GSAP 時間軸算出來的，不 seek 就不會動。'
+ :!c&&!g?'<b>現在</b>：兩個都關掉，就只剩一張靜態 HTML。HyperFrames 的工作就是把這兩件事每格做一次。'
+ :'<b>試試看</b>：把時間拉到 6 秒，關掉「依 data-start 切換」。四個場景疊在一起，最後一個（橘色結尾）蓋住了全部。'}
+$('#vApply').onclick=()=>{A.vars=varsFromInputs();loadComp()};
+$('#vReset').onclick=()=>{A.vars=null;fillVarInputs(VDEF);loadComp()};
+$('#aLanes').addEventListener('click',e=>{const lane=e.target.closest('.lane>div');if(!lane)return;const r=lane.getBoundingClientRect();A.play=false;playBtn();setT((e.clientX-r.left)/r.width*DUR)});
+fillVarInputs(VDEF);
+
+/* ---------- 5. CLI ---------- */
+const CLI=[
+ ['init','建立專案','npx hyperframes init my-video --resolution portrait','產生 index.html、package.json、hyperframes.json、meta.json、CLAUDE.md、AGENTS.md。--example 可選範本（blank、swiss-grid、warm-grain…）。',
+  `◇  my-video\n   index.html  hyperframes.json  meta.json  package.json\n   AGENTS.md  CLAUDE.md\n\n   cd my-video && npm run dev\n   Using /hyperframes, create a 15-second intro about [your topic]`],
+ ['dev','打開 Studio','npm run dev','等於 npx hyperframes@0.10.10 preview。給 AI 代理用的是 preview --background（關掉對話也不會停）、--status、--stop。',
+  `Studio running\n  Project   starter\n  Studio    http://localhost:3002/#project/starter\n  Edit with your AI agent — it has HyperFrames skills installed.\n  Changes reload automatically in the studio.`],
+ ['timeline','看時間軸','npx hyperframes timeline','用文字畫出每個片段何時出現。加 --json 給程式讀。還有 move、trim、split、delete、undo 子指令可以直接編輯。',
+  `timeline 12s\n\ngraphics (4)\n  |██████████                              | #hook hook 0-3s\n  |          ███████                       | #pain pain 3-5s\n  |                 ███████████████        | #points points 5-9.5s\n  |                                ████████| #cta cta 9.5-12s`],
+ ['check','全面檢查','npm run check','lint（語法與規則）＋ runtime（真的開瀏覽器跑）＋ layout（重疊、安全區）＋ motion ＋ contrast（WCAG）＋ craft（第一格、閱讀時間）。只看語法用 npx hyperframes lint。',
+  `Layout\n  ⚠ outside_safe_zone #pt-3 "一鍵導航過去" — outside the safe area:\n    Instagram Reels (bottom edge), YouTube Shorts (bottom edge).\nContrast\n  ◇ 19/19 text checks pass WCAG AA\nCraft\n  ⚠ first_frame_empty: Frame 0 shows only the background…\n  ⚠ line_unread: "第 3 組｜多媒體系統" is on screen 1.90 s,\n    under the 2.00 s a closing line needs\n◇  Check passed`],
+ ['snapshot','截圖看結果','npx hyperframes snapshot --at 0,1.5,5.5,9','在指定秒數各截一張 PNG，另外拼一張 contact-sheet.jpg（給人看，也給 AI 看）。--review 會自動挑每個場景與每個切點。',
+  `frame-00-at-0s.png\nframe-01-at-1.5s.png\nframe-02-at-5.5s.png\nframe-03-at-9s.png\ncontact-sheet.jpg (grid view for AI review)`],
+ ['context','讀 Studio 選取','npx hyperframes preview --context --json','回傳你在 Studio 選了哪個元素、在哪個檔、目前時間。讓 AI 知道「這個」是指哪個。',
+  `"selection": {\n  "sourceFile": "index.html",\n  "currentTime": 2.033,\n  "target": { "id": "hook-tagline", "selector": "#hook-tagline" },\n  "textContent": "三秒找到能自習的教室"\n}`],
+ ['history','誰改了什麼','npx hyperframes history --limit 5','記錄 Studio 裡的操作（You）和外部的修改（Outside，例如 AI 或編輯器）。代理開工前會用 --since mine 看你改過什麼。',
+  `f9b937de  6m ago  Outside  Changed outside the app  (index.html)\n33b97d2b  6m ago  You      Edit text  (index.html)\n26d98513  8m ago  Outside  Changed outside the app  (batch.json)`],
+ ['render','輸出影片','npm run render','輸出到 renders/。-q draft 快速試、standard、high；--format 可選 mp4、webm、mov、gif；--variables 換變數。',
+  `█████████████████████████  100%  Render complete\n◇  renders/starter_2026-12-03_20-52-29_1.mp4\n   416.5 KB · 12.0s video · rendered in 17.4s`],
+ ['batch','批次輸出','npx hyperframes render --batch batch.json -q standard','batch.json 是一個陣列，每一列是一組變數，一列輸出一支。全班 20 組的預告片可以一次做完。',
+  `Batch complete: 2 completed.\nManifest: renders/manifest.json`],
+ ['doctor','環境檢查','npx hyperframes doctor','檢查 Node、FFmpeg、Chrome，以及選用的 whisper（逐字稿）、Kokoro（本機 TTS）等。',
+  `✓ FFmpeg     ffmpeg 6.1.1\n✓ Chrome     env: /usr/bin/google-chrome\n✗ whisper-cpp  Not found (optional — needed for transcription)`]];
+let cliOn=null;
+$('#cliFlow').innerHTML=CLI.map((c,i)=>(i?'<i>→</i>':'')+`<button type="button" data-i="${i}"><span class="mono">${c[0]}</span><small>${c[1]}</small></button>`).join('');
+function cliUpd(i){cliOn=i;const c=CLI[i];$('#cliFlow').querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===i));
+ $('#cliOut').innerHTML=`<div class="cmdrow"><pre class="code">${esc(c[2])}</pre><button class="ghost cp" type="button">複製</button></div><p style="font-size:.95rem">${esc(c[3])}</p><b style="font-size:.86rem" class="muted">實際輸出（節錄）</b><pre class="code out">${esc(c[4])}</pre>`;
+ $('#cliOut .cp').onclick=e=>copyText(c[2],e.target)}
+$('#cliFlow').addEventListener('click',e=>{const b=e.target.closest('button');if(b)cliUpd(+b.dataset.i)});cliUpd(3);
+
+/* ---------- 6. agent ---------- */
+const SKILLS=[['/hyperframes','核心：合成規則、工作迴圈、各類影片的做法。任何修改都先讀它'],['/hyperframes-cli','每個 CLI 指令的用法'],['/hyperframes-registry','官方區塊與元件，手刻之前先查'],['/media-use','音樂、音效、配音、圖片、去背、調色'],['/reverse-any-video','把現成影片重建成可編輯專案（Pro）'],['/style-sampling','用五種成熟風格做新一集（Pro）']];
+$('#skillBody').innerHTML=SKILLS.map(s=>`<tr><td class="mono">${s[0]}</td><td class="wrap">${s[1]}</td></tr>`).join('');
+$('#rulesPre').textContent=`## 本課程附加規則（多媒體系統 MS-115）
+- 所有畫面文字、註解、回覆都用繁體中文（台灣用語）。
+- 中文一律用 Noto Sans TC，字型檔在 assets/fonts/。
+- 文字留在安全區：上下 288–1248 px、左右 120–888 px，
+  840 px 以下右緣只到 780 px。
+- 動畫時間寫成「場景起點常數 + 偏移」。移動場景時，
+  data-start 和常數兩個都要改。
+- 每次改完：check 0 error，snapshot 看圖，
+  條列回報改了哪個檔、哪幾行、為什麼。
+- 沒有同意前不要 render、publish，不要安裝新套件。`;
+const LOOP=[['memory','讀偏好','npx hyperframes memory --json','讀你要求代理「永遠／不要」做的事。你說「以後都…」時，代理會用 memory add 記下來。','說清楚你的長期偏好'],
+ ['timeline','看現況','npx hyperframes timeline --json','先知道每個片段在哪裡，再決定改哪裡。','—'],
+ ['history','看你改過什麼','npx hyperframes history --since mine','你在 Studio 手動改過的東西，代理要接著做，不能蓋掉。','在 Studio 改完再叫代理'],
+ ['edit','修改檔案','（編輯 index.html）','照技能規則和 CLAUDE.md 修改。','提示詞寫清楚範圍與數字'],
+ ['check','自我檢查','npx hyperframes check --json','每個 error 都要修掉，warning 要說明。','要求它回報 check 結果'],
+ ['snapshot','看圖','npx hyperframes snapshot --at …','在改到的秒數截圖，自己看過再回覆。「check 通過」不代表好看。','打開截圖確認'],
+ ['preview','交給人看','npx hyperframes preview --background','把 Studio 連結給你，停下來等你看。','在 Studio 播一遍、提修改'],
+ ['render','輸出','npx hyperframes render','你說可以了才輸出。','決定什麼時候輸出']];
+$('#loopFlow').innerHTML=LOOP.map((c,i)=>(i?'<i>→</i>':'')+`<button type="button" data-i="${i}"><span>${i+1}・${c[1]}</span><small class="mono">${c[0]}</small></button>`).join('');
+function loopUpd(i){const c=LOOP[i];$('#loopFlow').querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===i));
+ $('#loopInfo').innerHTML=`<div class="zgrid" style="margin-top:8px"><div class="zcard"><span class="eyebrow">代理做</span><pre class="code">${esc(c[2])}</pre><p style="font-size:.92rem">${esc(c[3])}</p></div><div class="zcard"><span class="eyebrow">你做</span><p style="font-size:1rem">${esc(c[4])}</p></div></div>`}
+$('#loopFlow').addEventListener('click',e=>{const b=e.target.closest('button');if(b)loopUpd(+b.dataset.i)});loopUpd(0);
+
+/* ---------- 7. ladder ---------- */
+const LAD=[
+ {k:'L1',t:'先讀懂，不准改',p:`用 /hyperframes 技能。這一輪不要修改任何檔案。
+請執行 npx hyperframes timeline，然後讀 index.html，
+用表格告訴我：每個場景的起訖秒數、裡面有哪些元素、
+每個元素的進場動畫（屬性、從多少到多少、幾秒、ease）。
+最後指出你覺得最可能出問題的一個地方。`,img:'run-L0',cap:'起始專案（10 秒版）在 0、1.5、5.5、9 秒的截圖：第 0 格全黑、重點清單偏低、結尾那行字很晚才出現。',
+  pts:['代理會先跑 <code>timeline</code> 再讀檔，回答有根據。','學生要能拿 <code>index.html</code> 的 <code>data-start</code> 和 <code>tl.fromTo(…, 時間)</code> 對照 AI 的表格，抓出錯誤。','「最可能出問題的地方」逼它做判斷，也是下一階的題目。'],diff:null},
+ {k:'L2',t:'讀 check 報告，修警告',p:`用 /hyperframes 技能。執行 npm run check。
+針對每一個 warning 用一句話說明原因。
+然後只修這三類：first_frame_empty、outside_safe_zone、line_unread。
+nested_structure_needs_subcomposition 先不要處理，說明為什麼可以暫時保留。
+不要改任何文字內容。改完再跑一次 check，
+並執行 npx hyperframes snapshot --at 0,1.5,5.5,9 讓我看圖。`,img:'run-L2',cap:'修改後同樣四個時間點：第 0 格就有標題，重點清單上移進安全區，結尾那行字提早出現。',
+  pts:['<b>first_frame_empty</b>：社群平台拿第一格當縮圖。AI 讓標題一開始就在畫面上，只做 1.06→1 的輕微縮放。','<b>outside_safe_zone</b>：安全區是上下 288–1248 px、左右 120–888 px，840 px 以下右緣只到 780 px（TikTok 右側按鈕）。','<b>line_unread</b>：最後一行字只停 1.9 秒，低於 2 秒閱讀下限，提早 0.3 秒出現。'],diff:'runs/L2/changes.diff'},
+ {k:'L3',t:'把形容詞換成數字',p:`用 /hyperframes 技能。只改 index.html 裡 #points 場景的動畫：
+三個重點改成每點間隔 0.3 秒、從下方 40px 淡入、ease 用 power3.out、每點 0.5 秒。
+每點出現的同時，左側的橘色直條由上往下長出來，0.3 秒長滿。
+不要改版面位置和文字。
+完成後 check，並 snapshot --at 3.5,3.7,3.9,4.1,4.4,5.5。`,img:'run-L3',cap:'3.5 到 5.5 秒：三條依序從下方淡入，左側橘條同步由上往下長出。',
+  pts:['橘條原本是 <code>border-left</code>，GSAP 不能讓邊框「長出來」。AI 新增了 <code>&lt;i id="pt-1-bar"&gt;</code> 獨立元素，用 <code>scaleY: 0 → 1</code>。','重點：<b>能被動畫的是元素，不是 CSS 裝飾。</b>','壞提示對照：「讓三個重點出現得更有節奏感」，每次結果都不同，也無法驗收。'],diff:'runs/L3/changes.diff'},
+ {k:'L4',t:'在 Studio 選取，再叫 AI 改',p:`用 /hyperframes 技能。先執行 npx hyperframes preview --context --json，
+看我在 Studio 選了哪個元素。
+讓它改成逐字出現：每個字間隔 0.06 秒，從 0.7 秒開始。
+這個元素用 data-var-text 綁了變數，改完之後變數和 Studio 的文字編輯都必須還能用。
+完成後 check，並 snapshot --at 0.7,0.82,0.94,1.06,1.18,1.4。`,img:'run-L4',cap:'0.7 到 1.4 秒：副標每 0.12 秒多兩個字，一格一格揭露。',
+  pts:['先在 Studio 點選副標，代理用 <code>preview --context</code> 讀到 <code>#hook-tagline</code>。','常見做法是把每個字拆成 <code>&lt;span&gt;</code>，但那會破壞 <code>data-var-text</code>。AI 改用 <code>clip-path</code> 加 <code>steps(字數)</code>，字數由變數算出。','提示詞裡寫出限制條件（變數要能用），AI 才會選對做法。'],diff:'runs/L4/changes.diff'},
+ {k:'L5',t:'依分鏡新增場景',p:`用 /hyperframes 技能。依照分鏡表第 2 鏡，在 3 秒處新增一個 2 秒的「痛點」場景：
+大字「每間教室都有人？」，下面三張教室卡 E201、E305、E407，
+卡片依序彈出，接著每張蓋上紅字「有課」。
+原本的 points 和 cta 場景往後順延 2 秒，總長改成 12 秒。
+所有文字都要在安全區內。
+動畫時間請改寫成「場景起點常數 + 偏移」，方便以後再搬動。
+完成後 check，並 snapshot --at 3.2,3.7,4.5,5.6,9.7,11。`,img:'run-L5',cap:'新的痛點場景（3.2、3.7、4.5 秒），以及順延後的重點清單與結尾。',
+  pts:['AI 新增 <code>#pain</code> 場景，並把腳本改成 <code>const PAIN = 3, POINTS = 5, CTA = 9.5</code>。','第一版教室卡超出 TikTok 右側安全區，check 抓到後 AI 自己縮小、左移，再跑一次 check。','只用 CLI <code>timeline move</code> 搬場景會怎樣？看上面「兩套時間」。'],diff:'runs/L5/changes.diff'},
+ {k:'L6',t:'一次輸出每一組的版本',p:`用 /hyperframes 技能。index.html 已經把專案名稱、一句話、三個重點、組別、主色宣告成變數。
+請幫我寫一個 batch.json，放兩組資料：
+空教室雷達（第 3 組，橘 #ff7a1a）和 剩食地圖（第 7 組，綠 #2fbf71，
+一句話「下課前把便當救回來」，重點「店家即時上架／半價自動提醒／取餐 QR 碼」）。
+先不要 render，給我指令就好。`,img:'run-L6-batch',cap:'npx hyperframes render --batch batch.json 一次輸出兩支，換字、換主色、逐字動畫字數都跟著變。',wide:true,
+  pts:['兩支 12 秒 MP4 在測試環境約 38 秒完成。','提示詞要求「先不要 render」：輸出很花時間，人確認過資料再按。','期末每組可以用同一個範本、各自的變數，做出風格一致的專題預告。'],diff:'reference/batch.json'}];
+$('#ladFlow').innerHTML=LAD.map((c,i)=>(i?'<i>→</i>':'')+`<button type="button" data-i="${i}"><span class="mono">${c.k}</span><small>${c.t}</small></button>`).join('');
+const FIELDS=[['技能',/\/hyperframes/],['範圍',/只改|只修|不要修改任何|選了哪個|#\w+|index\.html/],['數字',/\d+(\.\d+)?\s*(秒|px)|power\d|\d+,\d/],['不准',/不要|不准|先不要/],['驗收',/check|snapshot|指令/]];
+function ladUpd(i){const c=LAD[i];$('#ladFlow').querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===i));
+ const chips=FIELDS.map(([n,re])=>`<span class="fchip ${re.test(c.p)?'ok':''}">${n}</span>`).join('');
+ $('#ladBody').innerHTML=`<div class="ladgrid ${c.wide?'wide':''}"><div style="display:grid;gap:10px;align-content:start;min-width:0"><div class="row" style="justify-content:space-between"><b>${c.k}｜${c.t}</b><button class="ghost cp" type="button">複製提示詞</button></div><pre class="code">${esc(c.p)}</pre><div class="row" style="gap:6px">${chips}</div><ul class="tight">${c.pts.map(p=>`<li>${p}</li>`).join('')}</ul>${c.diff?`<a href="${REPO}${c.diff}" target="_blank" rel="noopener">看實際修改：${c.diff}</a>`:''}</div><figure class="runfig"><img src="img/${c.img}.jpg" alt="${esc(c.cap)}" loading="lazy"><figcaption>${esc(c.cap)}</figcaption></figure></div>`;
+ $('#ladBody .cp').onclick=e=>copyText(c.p,e.target)}
+$('#ladFlow').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ladUpd(+b.dataset.i)});ladUpd(0);
+
+/* ---------- 8. builder ---------- */
+const NOS=['不要改文字內容','不要動其他場景','不要 render','不要新增網路資源（字型、CDN）','不要用 Math.random、Date.now'];
+$('#bNo').innerHTML=NOS.map((t,i)=>`<label class="chk"><input type="checkbox" data-i="${i}">${t}</label>`).join('');
+const VAGUE=['酷','炫','順一點','順暢','好看','漂亮','有活力','有質感','有節奏','高級','專業','更好','自然一點','快一點','慢一點','大一點','小一點','有感覺'];
+const B=['bScope','bGoal','bStart','bDur','bGap','bMove','bSnap'];
+function bBuild(){const g=id=>$('#'+id).value.trim();const lines=[];
+ if($('#bSkill').checked)lines.push('用 /hyperframes 技能。');
+ lines.push(g('bScope')?`只改 ${g('bScope')}：`:'');
+ if(g('bGoal'))lines.push(g('bGoal')+(/[。！？]$/.test(g('bGoal'))?'':'。'));
+ const nums=[];if(g('bStart'))nums.push(`從 ${g('bStart')} 秒開始`);if(g('bDur'))nums.push(`每段 ${g('bDur')} 秒`);if(g('bGap'))nums.push(`間隔 ${g('bGap')} 秒`);if(g('bMove'))nums.push(g('bMove'));if($('#bEase').value)nums.push(`ease 用 ${$('#bEase').value}`);
+ if(nums.length)lines.push(nums.join('、')+'。');
+ const no=[...$('#bNo').querySelectorAll('input:checked')].map(x=>NOS[+x.dataset.i]);if(no.length)lines.push(no.join('，')+'。');
+ if(g('bSnap'))lines.push(`完成後執行 npm run check（要 0 error），並 npx hyperframes snapshot --at ${g('bSnap').replace(/\s+/g,'')} 讓我看圖。`);
+ const out=lines.filter(Boolean).join('\n');$('#bOut').textContent=out||'（填左邊的欄位）';
+ const L=[];const all=out;
+ L.push($('#bSkill').checked?['pass','技能','指定了 /hyperframes，代理會先讀框架規則']:['error','技能','沒指定技能，代理可能用一般網頁寫法，常見結果是 render 時畫面不動']);
+ L.push(g('bScope')?['pass','範圍','限定了要改的地方']:['error','範圍','沒有範圍，AI 可能順手改了別的場景']);
+ const v=VAGUE.filter(w=>all.includes(w));
+ L.push(v.length?['warning','形容詞',`「${v.join('」「')}」沒辦法驗收，換成秒數、像素或 ease 名稱`]:['pass','形容詞','沒有模糊形容詞']);
+ L.push(nums.length>=2?['pass','數字',`有 ${nums.length} 個可驗收的數值`]:nums.length?['warning','數字','只有 1 個數值，動畫通常要時間、距離、ease 三個']:['error','數字','沒有任何數值']);
+ L.push(no.length?['pass','不准',`列了 ${no.length} 條限制`]:['warning','不准','沒寫限制，至少加「不要 render」']);
+ L.push(g('bSnap')?['pass','驗收','要求 check ＋ snapshot']:['error','驗收','沒要求檢查和截圖，你只能相信 AI 說「完成了」']);
+ const sc=L.reduce((s,x)=>s+(x[0]==='pass'?1:x[0]==='warning'?.5:0),0);
+ $('#bScore').textContent=`${sc}／${L.length}`;
+ $('#bLint').innerHTML=L.map(([lv,k,m])=>`<li class="pf-${lv}"><b>${lv==='pass'?'OK':lv==='warning'?'注意':'缺少'}</b>${esc(k)}：${esc(m)}</li>`).join('')}
+B.forEach(id=>$('#'+id).addEventListener('input',bBuild));['bSkill','bEase'].forEach(id=>$('#'+id).addEventListener('change',bBuild));$('#bNo').addEventListener('change',bBuild);
+function bFill(o){B.forEach(id=>$('#'+id).value=o[id]||'');$('#bEase').value=o.ease||'';$('#bSkill').checked=!!o.skill;$('#bNo').querySelectorAll('input').forEach(x=>x.checked=(o.no||[]).includes(+x.dataset.i));bBuild()}
+$('#bEx1').onclick=()=>bFill({skill:1,bScope:'index.html 裡 #points 場景的動畫',bGoal:'三個重點依序進場，左側橘條同時由上往下長出',bStart:'3.4',bDur:'0.5',bGap:'0.3',bMove:'從下方 40px 淡入',ease:'power3.out',no:[0,1,2],bSnap:'3.5,3.7,3.9,4.1,4.4,5.5'});
+$('#bEx2').onclick=()=>bFill({skill:0,bGoal:'讓三個重點出現得酷一點、順一點，有節奏感'});
+$('#bClr').onclick=()=>bFill({skill:1});
+$('#bCopy').onclick=e=>copyText($('#bOut').textContent,e.target);
+$('#bEx1').click();
+
+/* ---------- 9. review ---------- */
+const RV=[[' ','  /* 場景 3：結尾 */',0],
+ ['+','  <link href="https://fonts.cdnfonts.com/css/bangers" rel="stylesheet">',1,'新增了外部字型網址：教室或雲端 render 抓不到就會換字型，而且沒有 @font-face 指到專案檔案，lint 會報錯。'],
+ ['+','  #cta-line { font-family: "Bangers"; font-size: 150px; }',1,'字級從 116 放大到 150，「Demo Day」會超出 840 px 以下 780 px 的右緣安全區；Bangers 也沒有中文字。'],
+ [' ','',0],
+ ['-','<section id="cta" class="scene clip" data-start="9.5" data-duration="2.5">',0],
+ ['+','<section id="cta" class="scene clip" data-start="9" data-duration="3">',1,'場景提早到 9 秒，但下面的 GSAP 還是 CTA + 0.1（CTA = 9.5），0.5 秒的空白後動畫才開始。兩套時間沒一起改。'],
+ [' ','',0],
+ [' ','  tl.fromTo("#cta-line", { scale: 0.9, opacity: 0 },',0],
+ ['+','    { scale: 1, opacity: 1, rotation: Math.random() * 10 - 5,',1,'Math.random()：每次 render、甚至同一格算兩次結果都不同。HyperFrames 要求畫面只由時間決定。'],
+ [' ','      duration: 0.5, ease: "back.out(1.6)" }, CTA + 0.1);',0],
+ ['+','  tl.to("#cta", { backgroundColor: "#ff2d55", repeat: -1, yoyo: true, duration: 0.3 }, CTA);',1,'repeat: -1（無限重複）在逐格算圖時長度無法確定；技能規則明確禁止。另外每秒閃 3 次以上可能引發光敏感不適。'],
+ ['+','  setTimeout(() => document.querySelector("#cta-team").textContent = "第 3 組", 1000);',1,'setTimeout 依真實時間觸發，跟影片時間無關，render 時不會在固定的格出現；還把 data-var-text 綁定的文字寫死了。'],
+ [' ','  window.__timelines["main"] = tl;',0]];
+let rvSel=new Set(),rvShown=false;
+function rvDraw(){$('#rvDiff').innerHTML=RV.map((r,i)=>`<button type="button" class="dl d${r[0]==='+'?'add':r[0]==='-'?'del':'ctx'} ${rvSel.has(i)?'sel':''} ${rvShown&&r[2]?'bug':''} ${rvShown&&rvSel.has(i)&&!r[2]?'fp':''}" data-i="${i}"><span class="mono">${esc(r[0])}</span><code>${esc(r[1])||'&nbsp;'}</code></button>`).join('')}
+$('#rvDiff').addEventListener('click',e=>{const b=e.target.closest('.dl');if(!b)return;const i=+b.dataset.i;rvSel.has(i)?rvSel.delete(i):rvSel.add(i);rvDraw()});
+$('#rvCheck').onclick=()=>{rvShown=true;rvDraw();const bugs=RV.map((r,i)=>r[2]?i:-1).filter(i=>i>=0);const hit=bugs.filter(i=>rvSel.has(i)).length;const fp=[...rvSel].filter(i=>!RV[i][2]).length;
+ $('#rvScore').innerHTML=`找到 <b>${hit}／${bugs.length}</b> 個問題${fp?`，另外 ${fp} 行其實沒問題`:''}。`;
+ $('#rvOut').innerHTML=bugs.map(i=>`<li class="${rvSel.has(i)?'pf-pass':'pf-error'}"><b>${rvSel.has(i)?'找到':'漏掉'}</b>${esc(RV[i][3])}</li>`).join('')};
+$('#rvReset').onclick=()=>{rvSel.clear();rvShown=false;$('#rvScore').textContent='';$('#rvOut').innerHTML='';rvDraw()};rvDraw();
+$('#rvList').innerHTML=['npm run check 是 0 error？剩下的 warning 都有理由？','有 snapshot 截圖，而且截在改到的那幾秒？','git diff 看得懂？有沒有改到提示詞以外的地方？','有沒有 Math.random、Date.now、setTimeout、repeat: -1？','有沒有新的網路資源（字型、圖片、CDN）？','變數還能用嗎？到 Variables 面板換一個字試試','搬過場景嗎？data-start 和 GSAP 時間一起改了嗎？'].map(t=>`<li>${esc(t)}</li>`).join('');
+
+/* ---------- quiz ---------- */
+const QZ=[['在 Studio 的 Design 面板把一行字改掉，會發生什麼事？',['只改預覽，原始碼不變','直接寫回 index.html','存成另一個 JSON 設定檔','要按 Export 才會儲存'],1,'Studio 編輯的就是 HTML 原始碼，history 會記一筆 “You · Edit text”。'],
+ ['data-start 和 data-duration 負責什麼？',['動畫的 ease','元素什麼時候顯示、顯示多久','輸出的 fps','字型大小'],1,'它們決定「這一秒露出哪些元素」；元素怎麼動是 GSAP 時間軸的事。'],
+ ['只用 timeline move 把場景從 3 秒搬到 5 秒，最可能出現什麼問題？',['場景消失','進場動畫還在 3 秒播，搬過去後直接出現完成狀態','輸出失敗','字型跑掉'],1,'move 只改 data-start；寫死在 GSAP 裡的時間不會跟著動。用「場景起點常數 + 偏移」可以避免。'],
+ ['為什麼 HyperFrames 不准用 Math.random()、Date.now()？',['會變慢','逐格 seek 截圖時，同一格要能算出一樣的畫面','瀏覽器不支援','會被 lint 刪掉'],1,'輸出時 CLI 把每一格單獨 seek 再截圖，畫面必須只由時間決定（決定性）。'],
+ ['讓 AI 代理知道你在 Studio 選了哪個元素，用哪個指令？',['npx hyperframes timeline','npx hyperframes preview --context --json','npm run check','npx hyperframes doctor'],1,'回傳 selection：檔案、元素 id、選取器、目前時間與文字內容。'],
+ ['CLAUDE.md／AGENTS.md 是什麼？',['影片的字幕檔','代理每次開工都會讀的專案規則','HyperFrames 的授權條款','輸出紀錄'],1,'init 自動產生，可以加上團隊自己的規則，例如字型、安全區、不准 render。'],
+ ['下面哪個提示詞最容易驗收？',['讓動畫順一點','做得專業有質感','三個重點間隔 0.3 秒、從下方 40px 淡入、power3.out，完成後 check 並 snapshot 3.5–4.4 秒','照你覺得好的改'],2,'有範圍、數字和驗收方式，結果對不對一看截圖就知道。'],
+ ['npm run check 通過了，代表影片沒問題嗎？',['是','還要看 snapshot 截圖、在 Studio 播一遍','只要 0 warning 就沒問題','只要 render 成功就沒問題'],1,'check 抓得到規則和版面問題，抓不到「這樣好不好看、內容對不對」。']];
+$('#qz').innerHTML=QZ.map(([q,o],i)=>`<div class="qcard"><p>${i+1}．${q}</p><div class="opts">${o.map((t,j)=>`<button type="button" data-q="${i}" data-j="${j}">${esc(t)}</button>`).join('')}</div><p class="fb" id="qf${i}"></p></div>`).join('');
+const qDone={};$('#qz').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.q,j=+b.dataset.j,[,,ans,why]=QZ[i];b.parentNode.querySelectorAll('button').forEach(x=>x.classList.remove('right','wrong'));b.classList.add(j===ans?'right':'wrong');$('#qf'+i).textContent=(j===ans?'答對。':'再想想。')+why;if(j===ans)qDone[i]=1;$('#qzScore').textContent=`答對 ${Object.keys(qDone).length}／${QZ.length} 題`});
+
+/* ---------- theme, nav, init ---------- */
+const root=document.documentElement,darkQ=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':darkQ.matches;
+function themeLabel(){$('#themeBtn').textContent=isDark()?'☀ 淺色':'☾ 深色'}
+try{const t=localStorage.getItem('hf-theme');if(t==='dark'||t==='light')root.dataset.theme=t}catch(e){}
+$('#themeBtn').onclick=()=>{const t=isDark()?'light':'dark';root.dataset.theme=t;try{localStorage.setItem('hf-theme',t)}catch(e){}themeLabel()};
+darkQ.addEventListener('change',themeLabel);themeLabel();
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-40% 0px -55% 0px'});
+document.querySelectorAll('section.bench').forEach(s=>io.observe(s));
+const lio=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){lio.disconnect();loadComp()}},{rootMargin:'400px 0px'});lio.observe($('#anatomy'));
+if(location.hash){const t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView()}
+})();
+
+</script>
+</body>
+</html>
