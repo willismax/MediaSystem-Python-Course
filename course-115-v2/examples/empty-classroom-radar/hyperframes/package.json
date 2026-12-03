@@ -1,0 +1,21 @@
+{
+  "name": "empty-classroom-radar-short",
+  "version": "1.0.0",
+  "description": "多媒體系統 W14–15 範例：「空教室雷達」專題的 9:16 短影音（HyperFrames）",
+  "scripts": {
+    "assets": "python3 tools/sync-assets.py",
+    "fonts": "python3 tools/build-fonts.py",
+    "lint": "hyperframes lint radar-short",
+    "check": "hyperframes check radar-short",
+    "preview": "hyperframes preview radar-short",
+    "snapshot": "hyperframes snapshot radar-short --at 0,2.5,7.5,10.5,13.5,16.5,19.5,24.5,29.5 -o renders/snap",
+    "render": "hyperframes render radar-short -o renders/radar-short.mp4 --fps 30 --crf 23",
+    "render:debug": "hyperframes render radar-short -o renders/debug-safe.mp4 --fps 30 --quality draft --variables {\"showSafeArea\":true}"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "gsap": "^3.15.1",
+    "hyperframes": "0.9.45"
+  },
+  "private": true
+}

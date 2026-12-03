@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1280, height=720" />
+    <title>W14–15-2 素材包是輸入契約</title>
+    <script src="assets/vendor/gsap.min.js"></script>
+    <script src="assets/w1415-common.js"></script>
+    <style>
+      @font-face { font-family: "Noto Sans TC"; font-weight: 500; src: url("assets/fonts/NotoSansTC-500-subset.woff2") format("woff2"); }
+      @font-face { font-family: "Noto Sans TC"; font-weight: 900; src: url("assets/fonts/NotoSansTC-900-subset.woff2") format("woff2"); }
+      @font-face { font-family: "JetBrains Mono"; font-weight: 500; src: url("assets/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2"); }
+      @font-face { font-family: "JetBrains Mono"; font-weight: 700; src: url("assets/fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2"); }
+      :root {
+        --bg: #121212; --surface: #1b1b1a; --line: #33322f; --text: #f2f0ea;
+        --muted: #9c988f; --accent: #ff7a1a; --good: #5fc48a; --bad: #ff6b5e;
+        --sans: "Noto Sans TC", sans-serif;
+        --mono: "JetBrains Mono", "Noto Sans TC", monospace;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1280px; height: 720px; overflow: hidden; background: var(--bg); }
+      #root { position: relative; width: 1280px; height: 720px; font-family: var(--sans); font-weight: 500; color: var(--text); }
+      .scene { position: absolute; inset: 0; }
+      #bg { background: var(--bg); }
+      .corner { position: absolute; left: 40px; top: 26px; display: flex; gap: 10px; align-items: center; font-size: 18px; color: var(--muted); letter-spacing: 0.04em; }
+      .corner .num { font-family: var(--mono); font-weight: 700; color: var(--accent); border: 1.5px solid var(--accent); border-radius: 6px; padding: 0 8px; font-size: 16px; line-height: 24px; }
+      .head { position: absolute; left: 64px; top: 72px; display: flex; align-items: center; gap: 18px; font-size: 40px; font-weight: 900; line-height: 1.2; white-space: nowrap; }
+      .badge { width: 52px; height: 52px; border-radius: 12px; background: var(--accent); color: #121212; font-family: var(--mono); font-weight: 700; font-size: 30px; display: flex; align-items: center; justify-content: center; flex: none; }
+      .card { position: absolute; left: 64px; right: 64px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 28px; }
+      .row { display: flex; align-items: baseline; gap: 16px; font-size: 28px; line-height: 48px; white-space: nowrap; }
+      .note { font-size: 20px; color: var(--muted); }
+      code, .mono { font-family: var(--mono); font-weight: 500; }
+      .good { color: var(--good); } .bad { color: var(--bad); } .acc { color: var(--accent); } .muted { color: var(--muted); }
+      b { font-weight: 900; }
+      #title { position: absolute; left: 64px; top: 230px; font-size: 64px; font-weight: 900; white-space: nowrap; }
+      #sub { position: absolute; left: 68px; top: 334px; font-size: 28px; color: var(--muted); }
+
+      /* 1 資料夾 */
+      #tree { position: absolute; left: 64px; right: 64px; top: 148px; height: 508px; background: #0b0b0b; border: 1.5px solid var(--line); border-radius: 16px; padding: 18px 34px; }
+      .tl { display: flex; height: 39px; align-items: center; white-space: nowrap; }
+      .tl .n { width: 400px; font-family: var(--mono); font-weight: 700; font-size: 25px; }
+      .tl .n i { font-style: normal; color: #6b6862; font-weight: 500; }
+      .tl .n.dir { color: var(--text); }
+      .tl .n.file { color: var(--accent); }
+      .tl .c { font-size: 22px; color: var(--muted); }
+
+      /* 2 ID 與檔名 */
+      #idchip { position: absolute; left: 490px; top: 160px; width: 300px; height: 96px; border: 3px solid var(--accent); border-radius: 16px; background: rgba(255, 122, 26, 0.08); display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-weight: 700; font-size: 56px; color: var(--accent); }
+      #idlab { position: absolute; left: 0; right: 0; top: 268px; text-align: center; font-size: 24px; color: var(--muted); }
+      .fn { position: absolute; top: 392px; width: 470px; height: 112px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); display: flex; flex-direction: column; align-items: center; justify-content: center; white-space: nowrap; }
+      .fn .f { font-family: var(--mono); font-weight: 700; font-size: 28px; position: relative; }
+      .fn .f .strike { position: absolute; left: -4px; right: -4px; top: 52%; height: 3px; background: var(--bad); transform-origin: left center; }
+      .fn .s { font-size: 20px; color: var(--muted); margin-top: 4px; }
+      #verArrow { position: absolute; left: 566px; top: 436px; width: 148px; height: 24px; }
+      #verArrow .ln { position: absolute; left: 0; right: 14px; top: 10px; height: 3px; background: var(--muted); }
+      #verArrow .hd { position: absolute; right: 0; top: 3px; border-top: 9px solid transparent; border-bottom: 9px solid transparent; border-left: 15px solid var(--muted); }
+      #verLab { position: absolute; left: 556px; top: 470px; width: 168px; text-align: center; font-size: 20px; color: var(--muted); }
+      #links { position: absolute; left: 0; top: 0; }
+      #idn { top: 560px; }
+
+      /* 3 三個問題 */
+      .q3 { position: absolute; top: 152px; width: 368px; height: 388px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 18px; padding: 20px 24px; }
+      .q3 .q { font-size: 34px; font-weight: 900; color: var(--accent); white-space: nowrap; margin-bottom: 8px; }
+      .kv { margin-top: 10px; white-space: nowrap; }
+      .kv .k { font-family: var(--mono); font-weight: 700; font-size: 18px; color: var(--muted); line-height: 24px; }
+      .kv .v { font-size: 24px; line-height: 34px; }
+      .kv .v.mono { font-size: 22px; font-weight: 700; }
+      #q3n { top: 564px; }
+
+      /* 4 需求與供給 */
+      .lst { position: absolute; top: 152px; width: 420px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 12px 22px 14px; }
+      .lst .h { font-family: var(--mono); font-weight: 700; font-size: 20px; color: var(--muted); line-height: 44px; white-space: nowrap; }
+      .lst .h b { color: var(--text); font-family: var(--sans); font-size: 22px; margin-right: 10px; }
+      .it { height: 58px; display: flex; align-items: center; gap: 18px; white-space: nowrap; }
+      .it .sid { font-family: var(--mono); font-weight: 700; font-size: 22px; color: var(--muted); width: 52px; }
+      .it .aid { font-family: var(--mono); font-weight: 700; font-size: 26px; border: 2px solid var(--line); border-radius: 8px; padding: 0 12px; line-height: 40px; background: #232321; }
+      .it .tag { font-size: 20px; font-weight: 900; }
+      #map { position: absolute; left: 0; top: 0; }
+      #legend { top: 556px; }
+      #legend .row { font-size: 24px; gap: 34px; }
+      .dot { display: inline-block; width: 16px; height: 16px; border-radius: 4px; margin-right: 8px; vertical-align: -1px; }
+
+      /* 5 preflight */
+      #pf { position: absolute; left: 64px; right: 64px; top: 150px; height: 326px; background: #0b0b0b; border: 1.5px solid var(--line); border-radius: 16px; padding: 20px 30px; font-family: var(--mono); font-size: 25px; line-height: 46px; white-space: nowrap; }
+      #pf .p { color: var(--muted); }
+      #pf .st { display: inline-block; width: 150px; font-weight: 700; }
+      #pf .zh { font-family: var(--sans); font-weight: 500; }
+      #pfn { top: 504px; }
+      #pfn .row { font-size: 26px; }
+
+      /* 6 三種來源 */
+      .src3 { position: absolute; top: 152px; width: 368px; height: 330px; background: var(--surface); border: 2px solid var(--line); border-radius: 18px; padding: 24px 26px; white-space: nowrap; }
+      .src3 .en { font-family: var(--mono); font-weight: 700; font-size: 32px; }
+      .src3 .zh { font-size: 28px; font-weight: 900; margin-top: 10px; }
+      .src3 .ex { font-size: 22px; color: var(--muted); margin-top: 10px; line-height: 34px; }
+      .src3 .dis { position: absolute; left: 26px; right: 26px; bottom: 22px; border-top: 1.5px solid var(--line); padding-top: 14px; font-size: 21px; line-height: 30px; }
+      #s6n { top: 512px; }
+
+      /* 7 同意範圍＋收尾 */
+      .scope { position: absolute; top: 160px; height: 104px; width: 300px; border: 2px solid var(--line); border-radius: 16px; background: var(--surface); display: flex; flex-direction: column; align-items: center; justify-content: center; white-space: nowrap; }
+      .scope .a { font-size: 34px; font-weight: 900; }
+      .scope .b { font-size: 18px; color: var(--muted); }
+      .neq { position: absolute; top: 176px; width: 126px; text-align: center; font-family: var(--mono); font-weight: 700; font-size: 52px; color: var(--bad); line-height: 70px; }
+      #cr { position: absolute; left: 64px; right: 64px; top: 282px; text-align: center; font-size: 23px; color: var(--muted); white-space: nowrap; }
+      #fin { position: absolute; left: 64px; right: 64px; top: 382px; height: 236px; border: 2px solid var(--accent); border-radius: 20px; background: rgba(255, 122, 26, 0.06); display: flex; flex-direction: column; align-items: center; justify-content: center; white-space: nowrap; }
+      #fin .m { font-size: 64px; font-weight: 900; }
+      #fin .m .mono { font-weight: 700; }
+      #fin .d { font-size: 24px; color: var(--muted); margin-top: 14px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="w1415-2" data-start="0" data-duration="48" data-width="1280" data-height="720">
+      <div id="bg" class="scene clip" data-start="0" data-duration="48" data-track-index="0">
+        <div class="corner"><span>多媒體系統 W14–15</span><span class="num">2 / 3</span></div>
+      </div>
+
+      <div id="s0" class="scene clip" data-start="0" data-duration="3.4" data-track-index="1">
+        <h1 id="title">素材包是<span class="acc">輸入契約</span></h1>
+        <p id="sub">剪輯程式只吃素材包裡、有登記的東西</p>
+      </div>
+
+      <!-- 1 資料夾 -->
+      <div id="s1" class="scene clip" data-start="3.4" data-duration="5.8" data-track-index="1">
+        <div class="head" id="s1h"><span class="badge">1</span><span>固定的資料夾，人和程式都找得到</span></div>
+        <div id="tree">
+          <div class="tl"><span class="n dir">project/</span></div>
+          <div class="tl"><span class="n dir"><i>├─ </i>source/</span><span class="c">原始素材，不覆寫</span></div>
+          <div class="tl"><span class="n dir"><i>├─ </i>image/</span><span class="c">統一比例後的圖片</span></div>
+          <div class="tl"><span class="n dir"><i>├─ </i>audio/</span><span class="c">旁白、音效、音樂</span></div>
+          <div class="tl"><span class="n dir"><i>├─ </i>subtitle/</span><span class="c">字幕與文字稿</span></div>
+          <div class="tl"><span class="n dir"><i>├─ </i>storyboard/</span><span class="c">分鏡表 storyboard.csv</span></div>
+          <div class="tl"><span class="n dir"><i>├─ </i>metadata/</span><span class="c">規格與檔案資訊</span></div>
+          <div class="tl"><span class="n dir"><i>├─ </i>output/</span><span class="c">草稿與成品</span></div>
+          <div class="tl"><span class="n file"><i>├─ </i>README.md</span><span class="c">怎麼重現這支影片</span></div>
+          <div class="tl"><span class="n file"><i>├─ </i>AI_USAGE.md</span><span class="c">AI 用在哪裡、改了什麼</span></div>
+          <div class="tl"><span class="n file"><i>├─ </i>ASSET_LOG.csv</span><span class="c">每個素材一列</span></div>
+          <div class="tl"><span class="n file"><i>└─ </i>CONSENT_RECORD.md</span><span class="c">真人臉、聲音的同意紀錄</span></div>
+        </div>
+      </div>
+
+      <!-- 2 ID 與檔名 -->
+      <div id="s2" class="scene clip" data-start="9.2" data-duration="5.2" data-track-index="1">
+        <div class="head" id="s2h"><span class="badge">2</span><span>ID 固定不變，檔名可以改版</span></div>
+        <svg id="links" width="1280" height="720"></svg>
+        <div id="idchip">IMG001</div>
+        <div id="idlab">id：寫進分鏡與素材表，<b class="acc">永遠不改</b></div>
+        <div class="fn" id="fv1" style="left:84px"><span class="f">IMG001_campus_<span class="bad">v1</span>.png<span class="strike"></span></span><span class="s">第一版：橫式原圖</span></div>
+        <div id="verArrow"><div class="ln"></div><div class="hd"></div></div>
+        <div id="verLab">改版</div>
+        <div class="fn" id="fv2" style="left:726px;border-color:#5fc48a"><span class="f">IMG001_campus_<span class="good">v2</span>.png</span><span class="s">第二版：裁成 9:16</span></div>
+        <div class="card" id="idn"><div class="row"><span>分鏡只寫 <b class="mono acc">IMG001</b>：換版本，分鏡不用改</span></div></div>
+      </div>
+
+      <!-- 3 三個問題 -->
+      <div id="s3" class="scene clip" data-start="14.4" data-duration="6.8" data-track-index="1">
+        <div class="head" id="s3h"><span class="badge">3</span><span>素材進來，先回答三個問題</span></div>
+        <div class="q3" id="qa" style="left:64px">
+          <div class="q">它是什麼？</div>
+          <div class="kv"><div class="k">id</div><div class="v mono acc">IMG001</div></div>
+          <div class="kv"><div class="k">filename</div><div class="v mono">IMG001_campus_v2.png</div></div>
+          <div class="kv"><div class="k">type</div><div class="v mono">image</div></div>
+        </div>
+        <div class="q3" id="qb" style="left:456px">
+          <div class="q">從哪裡來？</div>
+          <div class="kv"><div class="k">source</div><div class="v">自己在校園拍攝</div></div>
+          <div class="kv"><div class="k">generated</div><div class="v mono">Original</div></div>
+          <div class="kv"><div class="k">tool_and_date</div><div class="v">手機相機 <span class="mono">2026-11-20</span></div></div>
+          <div class="kv"><div class="k">edits</div><div class="v">裁成 9:16</div></div>
+        </div>
+        <div class="q3" id="qc" style="left:848px">
+          <div class="q">為什麼可以用？</div>
+          <div class="kv"><div class="k">license_or_consent</div><div class="v">自製，畫面無人臉</div></div>
+          <div class="kv"><div class="k">intended_use</div><div class="v"><span class="mono">S02</span>（3–8 s）</div></div>
+        </div>
+        <div class="card" id="q3n"><div class="row"><span>這 9 欄再加 <b class="mono">notes</b>，就是 <b class="mono acc">ASSET_LOG.csv</b> 的一列</span></div></div>
+      </div>
+
+      <!-- 4 需求與供給 -->
+      <div id="s4" class="scene clip" data-start="21.2" data-duration="6.4" data-track-index="1">
+        <div class="head" id="s4h"><span class="badge">4</span><span>分鏡是需求，素材表是供給</span></div>
+        <svg id="map" width="1280" height="720"></svg>
+        <div class="lst" id="dem" style="left:64px">
+          <div class="h"><b>需求</b>storyboard.csv · asset_ids</div>
+          <div class="it"><span class="sid">S01</span><span class="aid" id="d1">VID001</span></div>
+          <div class="it"><span class="sid">S02</span><span class="aid" id="d2">IMG001</span></div>
+          <div class="it"><span class="sid">S03</span><span class="aid" id="d3">VID002</span></div>
+          <div class="it"><span class="sid">S04</span><span class="aid" id="d4">IMG002</span><span class="tag bad" id="miss">找不到</span></div>
+          <div class="it"><span class="sid">S05</span><span class="aid" id="d5">IMG003</span></div>
+        </div>
+        <div class="lst" id="sup" style="left:796px">
+          <div class="h"><b>供給</b>ASSET_LOG.csv · id</div>
+          <div class="it"><span class="aid" id="u1">VID001</span></div>
+          <div class="it"><span class="aid" id="u2">IMG001</span></div>
+          <div class="it"><span class="aid" id="u3">VID002</span></div>
+          <div class="it"><span class="aid" id="u4">IMG003</span></div>
+          <div class="it"><span class="aid" id="u5">IMG004</span><span class="tag muted" id="unused">沒用到</span></div>
+        </div>
+        <div class="card" id="legend">
+          <div class="row"><span><span class="dot" style="background:#5fc48a"></span>對得上</span><span><span class="dot" style="background:#ff6b5e"></span>分鏡要、素材表沒有</span><span><span class="dot" style="background:#9c988f"></span>登記了、分鏡沒用</span></div>
+        </div>
+      </div>
+
+      <!-- 5 preflight -->
+      <div id="s5" class="scene clip" data-start="27.6" data-duration="5.8" data-track-index="1">
+        <div class="head" id="s5h"><span class="badge">5</span><span>合成前，先跑 preflight 自動對帳</span></div>
+        <div id="pf">
+          <div class="pl p" id="l0">$ python preflight.py</div>
+          <div class="pl" id="l1"><span class="st good">PASS</span><span class="zh">5 個鏡頭，0–30 s 沒有空檔</span></div>
+          <div class="pl" id="l2"><span class="st good">PASS</span><span class="zh">VID001、IMG001、VID002、IMG003 都有登記</span></div>
+          <div class="pl" id="l3"><span class="st bad">ERROR</span><span class="zh">S04 需要 IMG002，ASSET_LOG 裡沒有</span></div>
+          <div class="pl" id="l4"><span class="st acc">WARNING</span><span class="zh">IMG004 已登記，但分鏡沒有用到</span></div>
+        </div>
+        <div class="card" id="pfn">
+          <div class="row"><b class="bad mono">ERROR</b><span>要先修好才能合成</span></div>
+          <div class="row"><b class="acc mono">WARNING</b><span>可以繼續，但要看過、說得出理由</span></div>
+        </div>
+      </div>
+
+      <!-- 6 三種來源 -->
+      <div id="s6" class="scene clip" data-start="33.4" data-duration="5.6" data-track-index="1">
+        <div class="head" id="s6h"><span class="badge">6</span><span>generated 欄：三種來源要分清楚</span></div>
+        <div class="src3" id="o1" style="left:64px;border-color:#5fc48a">
+          <div class="en good">Original</div>
+          <div class="zh">自己拍、自己錄</div>
+          <div class="ex">照片、旁白、手繪圖</div>
+          <div class="dis">記錄：誰做的、哪一天</div>
+        </div>
+        <div class="src3" id="o2" style="left:456px;border-color:#ff7a1a">
+          <div class="en acc">AI-assisted</div>
+          <div class="zh">自己的素材，AI 幫忙修</div>
+          <div class="ex">去背、降噪、調色、補字幕</div>
+          <div class="dis">記錄：工具、改了哪裡</div>
+        </div>
+        <div class="src3" id="o3" style="left:848px;border-color:#ff6b5e">
+          <div class="en bad">AI-generated</div>
+          <div class="zh">內容主要由 AI 產生</div>
+          <div class="ex">文生圖、TTS 旁白、生成音樂</div>
+          <div class="dis">記錄：工具、提示、日期</div>
+        </div>
+        <div class="card" id="s6n"><div class="row"><span>後兩種都要寫進 <b class="mono acc">AI_USAGE.md</b>，片尾也要揭露</span></div></div>
+      </div>
+
+      <!-- 7 同意範圍＋收尾 -->
+      <div id="s7" class="scene clip" data-start="39" data-duration="9" data-track-index="1">
+        <div class="head" id="s7h"><span class="badge">7</span><span>同意有範圍，要一項一項寫清楚</span></div>
+        <div class="scope" id="c1" style="left:64px"><span class="a">課堂展示</span><span class="b">只在教室播放</span></div>
+        <div class="neq" id="n1" style="left:364px">≠</div>
+        <div class="scope" id="c2" style="left:490px"><span class="a">公開上傳</span><span class="b">放上社群平台</span></div>
+        <div class="neq" id="n2" style="left:790px">≠</div>
+        <div class="scope" id="c3" style="left:916px"><span class="a">聲音複製</span><span class="b">拿聲音做 AI 合成</span></div>
+        <div id="cr">寫在 <b class="mono acc">CONSENT_RECORD.md</b>：使用範圍、可否 AI 生成或轉換、怎麼撤回</div>
+        <div id="fin">
+          <div class="m">腳本 <span class="mono good">PASS</span> ≠ 合法授權</div>
+          <div class="d">preflight 只檢查檔案對不對得上；能不能用，要看授權與同意</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var tl = gsap.timeline({ paused: true });
+        var el = W1415.el;
+        function inn(t, sel, dur, extra) {
+          var from = Object.assign({ opacity: 0, y: 14 }, (extra && extra.from) || {});
+          var to = Object.assign({ opacity: 1, y: 0, duration: dur || 0.6, ease: "power3.out" }, (extra && extra.to) || {});
+          if ("x" in from && !("x" in to)) to.x = 0;
+          tl.fromTo(sel, from, to, t);
+        }
+        function out(t, sel, dur) { tl.to(sel, { opacity: 0, duration: dur || 0.35, ease: "power2.in" }, t); }
+
+        /* ---------- 2：ID 連到兩個檔名 ---------- */
+        var lk = document.getElementById("links");
+        var L1 = el("path", { d: "M580 310 C 580 360, 320 340, 320 392", stroke: "#ff7a1a", "stroke-width": 2.5, fill: "none", "stroke-dasharray": "6 6" }, lk);
+        var L2 = el("path", { d: "M700 310 C 700 360, 960 340, 960 392", stroke: "#ff7a1a", "stroke-width": 2.5, fill: "none", "stroke-dasharray": "6 6" }, lk);
+
+        /* ---------- 4：需求與供給連線（座標依版面：每列 58px） ---------- */
+        var mp = document.getElementById("map");
+        function rowY(i) { return 152 + 1.5 + 12 + 44 + 58 * i + 29; }
+        var X1 = 64 + 22 + 52 + 18 + 116, X2 = 796 + 22; /* 左側 ID 右緣、右側 ID 左緣 */
+        var pairs = [[0, 0], [1, 1], [2, 2], [4, 3]];
+        var lines = pairs.map(function (p) {
+          var y1 = rowY(p[0]), y2 = rowY(p[1]);
+          return el("path", { d: "M" + (X1 + 8) + " " + y1 + " C " + (X1 + 200) + " " + y1 + ", " + (X2 - 200) + " " + y2 + ", " + (X2 - 8) + " " + y2, stroke: "#5fc48a", "stroke-width": 3, fill: "none" }, mp);
+        });
+
+        /* ---------- 時間軸 ---------- */
+        inn(0.3, "#title", 0.8, { from: { y: 0, filter: "blur(8px)" }, to: { filter: "blur(0px)" } });
+        inn(1.1, "#sub", 0.6);
+        out(3.0, ["#title", "#sub"], 0.35);
+
+        // 1（3.4–9.2）
+        inn(3.6, "#s1h", 0.6);
+        tl.fromTo("#tree", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 4.0);
+        tl.fromTo("#tree .tl", { opacity: 0, x: -10 }, { opacity: 1, x: 0, duration: 0.3, stagger: 0.17 }, 4.2);
+        out(8.8, "#s1 > *", 0.35);
+
+        // 2（9.2–14.4）
+        inn(9.4, "#s2h", 0.6);
+        tl.fromTo("#idchip", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.6)" }, 9.8);
+        inn(10.1, "#idlab", 0.5);
+        tl.fromTo(L1, { opacity: 0 }, { opacity: 1, duration: 0.3 }, 10.5);
+        inn(10.6, "#fv1", 0.5);
+        tl.fromTo("#verArrow", { opacity: 0, x: -14 }, { opacity: 1, x: 0, duration: 0.4 }, 11.5);
+        inn(11.6, "#verLab", 0.4);
+        tl.fromTo(L2, { opacity: 0 }, { opacity: 1, duration: 0.3 }, 11.8);
+        inn(11.9, "#fv2", 0.5);
+        tl.fromTo("#fv1 .strike", { scaleX: 0 }, { scaleX: 1, duration: 0.4, ease: "power2.out" }, 12.4);
+        tl.to("#fv1", { opacity: 0.55, duration: 0.4 }, 12.4);
+        inn(12.8, "#idn", 0.5);
+        out(14.0, "#s2 > *", 0.35);
+
+        // 3（14.4–21.2）
+        inn(14.6, "#s3h", 0.6);
+        inn(15.2, "#qa", 0.5);
+        inn(16.6, "#qb", 0.5);
+        inn(18.0, "#qc", 0.5);
+        inn(19.0, "#q3n", 0.5);
+        out(20.8, "#s3 > *", 0.35);
+
+        // 4（21.2–27.6）
+        inn(21.4, "#s4h", 0.6);
+        inn(21.9, "#dem", 0.5);
+        inn(22.4, "#sup", 0.5);
+        tl.fromTo(lines, { opacity: 0 }, { opacity: 1, duration: 0.3, stagger: 0.3 }, 23.0);
+        tl.to(["#d1", "#d2", "#d3", "#d5", "#u1", "#u2", "#u3", "#u4"], { borderColor: "#5fc48a", duration: 0.3 }, 24.2);
+        tl.to("#d4", { borderColor: "#ff6b5e", color: "#ff6b5e", backgroundColor: "rgba(255,107,94,0.12)", duration: 0.35 }, 24.6);
+        inn(24.7, "#miss", 0.4, { from: { x: -8, y: 0 } });
+        tl.to("#u5", { color: "#6b6862", borderStyle: "dashed", duration: 0.35 }, 25.2);
+        inn(25.3, "#unused", 0.4, { from: { x: -8, y: 0 } });
+        inn(25.8, "#legend", 0.5);
+        out(27.2, "#s4 > *", 0.35);
+
+        // 5（27.6–33.4）
+        inn(27.8, "#s5h", 0.6);
+        tl.fromTo("#pf", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 28.2);
+        tl.fromTo("#pf .pl", { opacity: 0 }, { opacity: 1, duration: 0.2, stagger: 0.45 }, 28.4);
+        inn(30.6, "#pfn", 0.5);
+        out(33.0, "#s5 > *", 0.35);
+
+        // 6（33.4–39）
+        inn(33.6, "#s6h", 0.6);
+        inn(34.1, "#o1", 0.5);
+        inn(34.9, "#o2", 0.5);
+        inn(35.7, "#o3", 0.5);
+        inn(36.6, "#s6n", 0.5);
+        out(38.6, "#s6 > *", 0.35);
+
+        // 7（39–48）
+        inn(39.2, "#s7h", 0.6);
+        inn(39.7, "#c1", 0.45);
+        tl.fromTo("#n1", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.35 }, 40.2);
+        inn(40.4, "#c2", 0.45);
+        tl.fromTo("#n2", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.35 }, 40.9);
+        inn(41.1, "#c3", 0.45);
+        inn(41.8, "#cr", 0.5);
+        tl.fromTo("#fin", { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.6, ease: "power3.out" }, 43.0);
+
+        window.__timelines = window.__timelines || {};
+        window.__timelines["w1415-2"] = tl;
+      })();
+    </script>
+  </body>
+</html>

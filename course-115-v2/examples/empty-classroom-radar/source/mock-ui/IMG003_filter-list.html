@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><link rel="stylesheet" href="mock.css">
+<style>
+.count { padding: 0 18px 8px; font-size: 15px; color: #5B6577; } .count b { color: #172033; font-size: 18px; }
+.item { margin: 0 16px 10px; background: #fff; border-radius: 16px; border: 1px solid #E3E8F0; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+.item .dot { width: 16px; height: 16px; flex: none; }
+.item .n { font-size: 22px; font-weight: 900; width: 70px; }
+.item .d { font-size: 14px; color: #5B6577; line-height: 1.45; }
+.item .d b { font-size: 16px; }
+.item .go { margin-left: auto; font-size: 14px; font-weight: 900; color: #2563EB; border: 1.5px solid #2563EB; border-radius: 10px; padding: 5px 10px; }
+.item.off { opacity: 0.45; }
+</style></head><body>
+<div class="status"><span>14:06</span><span>● ● ●</span></div>
+<div class="bar"><div class="logo"></div><h1>空教室雷達</h1><span class="now">現在 <b>14:06</b></span></div>
+<div class="chips"><span class="chip on">有插座</span><span class="chip on">空 30 分以上</span><span class="chip">只看 A 棟</span></div>
+<div class="count">符合條件 <b>3</b> 間・依距離排序</div>
+<div class="item"><span class="dot bg-free"></span><span class="n">A305</span><span class="d"><b class="free">空到 15:10</b><br>48 座・步行 2 分</span><span class="go">導航</span></div>
+<div class="item"><span class="dot bg-free"></span><span class="n">C402</span><span class="d"><b class="free">空到 17:00</b><br>36 座・步行 4 分</span><span class="go">導航</span></div>
+<div class="item"><span class="dot bg-free"></span><span class="n">B210</span><span class="d"><b class="free">空到 16:00</b><br>60 座・步行 5 分</span><span class="go">導航</span></div>
+<div class="item off"><span class="dot bg-free"></span><span class="n">C206</span><span class="d"><b>空到 14:30</b><br>不到 30 分鐘・已隱藏</span></div>
+<div class="item off"><span class="dot bg-busy"></span><span class="n">A118</span><span class="d"><b class="busy">上課中</b><br>15:10 後空出</span></div>
+<div class="mock">示意畫面 MOCKUP・虛構校園資料</div>
+</body></html>

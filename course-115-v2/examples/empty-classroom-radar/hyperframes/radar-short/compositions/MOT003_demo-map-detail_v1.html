@@ -1,0 +1,54 @@
+<!-- MOT003｜分鏡 S03 Process 前半（8–14 s）：Demo 步驟 1–2。
+     IMG001 地圖畫面 → IMG002 教室詳情，Ken Burns 推近＋黃框標出重點。截圖是示意畫面（mockup）。 -->
+<template>
+  <style>
+    @font-face { font-family: "Noto Sans TC"; font-weight: 500; src: url("assets/fonts/FONT001_NotoSansTC-500-subset_v1.woff2") format("woff2"); }
+    @font-face { font-family: "Noto Sans TC"; font-weight: 900; src: url("assets/fonts/FONT002_NotoSansTC-900-subset_v1.woff2") format("woff2"); }
+    #root { position: absolute; inset: 0; background: transparent; font-family: "Noto Sans TC", sans-serif; color: #172033; overflow: hidden; }
+    .a-step { position: absolute; left: 64px; width: 592px; top: 176px; height: 76px; display: flex; align-items: center; justify-content: center; gap: 16px; white-space: nowrap; font-size: 44px; font-weight: 900; }
+    .a-step .n { width: 64px; height: 64px; border-radius: 50%; background: #2563EB; color: #fff; font-size: 38px; display: flex; align-items: center; justify-content: center; flex: none; }
+    #a-card { position: absolute; left: 64px; top: 272px; width: 592px; height: 528px; border-radius: 28px; overflow: hidden; background: #fff; border: 3px solid #172033; box-shadow: 0 14px 36px rgba(23, 32, 51, 0.16); }
+    .a-view { position: absolute; left: 0; top: 0; width: 720px; height: 1280px; }
+    .a-view img { position: absolute; left: 0; top: 0; width: 720px; height: 1280px; }
+    .ring { position: absolute; border: 7px solid #FFC53D; border-radius: 22px; box-shadow: 0 0 0 6px rgba(255, 197, 61, 0.3); }
+  </style>
+  <div id="root" data-composition-id="demoa" data-width="720" data-height="1280">
+    <div class="a-step" id="a-s1"><span class="n">1</span><span>打開雷達，綠色＝空著</span></div>
+    <div class="a-step" id="a-s2"><span class="n">2</span><span>點一間，看空到幾點</span></div>
+    <div id="a-card">
+      <div class="a-view" id="a-v1">
+        <img src="assets/img/IMG001_map-screen_v1.png" alt="空教室雷達地圖畫面（示意）" />
+        <div class="ring" id="a-r1" style="left:100px;top:391px;width:150px;height:74px"></div>
+        <div class="ring" id="a-r2" style="left:471px;top:383px;width:152px;height:74px"></div>
+        <div class="ring" id="a-r3" style="left:100px;top:795px;width:150px;height:74px"></div>
+      </div>
+      <div class="a-view" id="a-v2">
+        <img src="assets/img/IMG002_room-detail_v1.png" alt="教室詳情畫面（示意）" />
+        <div class="ring" id="a-r4" style="left:56px;top:424px;width:428px;height:76px"></div>
+        <div class="ring" id="a-r5" style="left:428px;top:616px;width:240px;height:74px"></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var tl = gsap.timeline({ paused: true });
+      var H = RADAR.helpers(tl);
+      var W = 592;
+      // 步驟 1（0–3 s）：地圖全景 → 推近到綠色教室
+      H.inn(0, "#a-s1", 0.4);
+      H.inn(0, "#a-card", 0.45, { y: 40 });
+      tl.fromTo("#a-v1", H.shot("#a-v1", W, 0, 40, 720), Object.assign(H.shot("#a-v1", W, 30, 300, 660), { duration: 2.6, ease: "sine.inOut" }), 0.3);
+      ["#a-r1", "#a-r2", "#a-r3"].forEach(function (r, i) {
+        tl.fromTo(r, { opacity: 0, scale: 1.4 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 1.3 + i * 0.25);
+      });
+      H.out(2.8, "#a-s1", 0.2);
+      // 步驟 2（3–6 s）：切到教室詳情，標出「空到 15:10」與「插座」
+      tl.fromTo("#a-v2", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power1.inOut" }, 2.85);
+      H.inn(3.0, "#a-s2", 0.4);
+      tl.fromTo("#a-v2", H.shot("#a-v2", W, 0, 250, 720), Object.assign(H.shot("#a-v2", W, 30, 300, 660), { duration: 2.8, ease: "sine.inOut" }), 3.0);
+      tl.fromTo("#a-r4", { opacity: 0, scale: 1.2 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 3.6);
+      tl.fromTo("#a-r5", { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 4.4);
+      window.__timelines["demoa"] = tl;
+    })();
+  </script>
+</template>

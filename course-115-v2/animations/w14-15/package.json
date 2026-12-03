@@ -1,0 +1,23 @@
+{
+  "name": "w14-15-animations",
+  "version": "1.0.0",
+  "description": "多媒體系統 W14–15 從 PRD 到短影音：腳本、分鏡、素材包、AI 協作動態圖像：三支 HyperFrames 教學動畫",
+  "scripts": {
+    "fonts": "python3 tools/build-fonts.py",
+    "lint": "hyperframes lint w1415-1-prd-to-storyboard && hyperframes lint w1415-2-asset-contract && hyperframes lint w1415-3-ai-motion-loop",
+    "preview:1": "hyperframes preview w1415-1-prd-to-storyboard",
+    "preview:2": "hyperframes preview w1415-2-asset-contract",
+    "preview:3": "hyperframes preview w1415-3-ai-motion-loop",
+    "render:1": "hyperframes render w1415-1-prd-to-storyboard -o ../../../docs/labs/w14-15/media/w1415-1-prd-to-storyboard.mp4 --fps 30 --crf 20",
+    "render:2": "hyperframes render w1415-2-asset-contract -o ../../../docs/labs/w14-15/media/w1415-2-asset-contract.mp4 --fps 30 --crf 20",
+    "render:3": "hyperframes render w1415-3-ai-motion-loop -o ../../../docs/labs/w14-15/media/w1415-3-ai-motion-loop.mp4 --fps 30 --crf 20",
+    "render": "npm run render:1 && npm run render:2 && npm run render:3"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "gsap": "^3.15.1",
+    "hyperframes": "0.9.45"
+  },
+  "private": true
+}

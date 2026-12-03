@@ -22,7 +22,8 @@ docs/
     ├── w10/index.html     # W10 聲音實驗室
     ├── w11/               # W11 聲音剪輯實驗室（index.html＋media/ 講解動畫）
     ├── w12/               # W12 語音 AI 實驗室（index.html＋media/ 講解動畫）
-    └── w13/               # W13 影片編碼實驗室（index.html＋media/ 講解動畫）
+    ├── w13/               # W13 影片編碼實驗室（index.html＋media/ 講解動畫）
+    └── w14-15/            # W14–15 從 PRD 到短影音（index.html＋media/ 講解動畫與範例短片）
 ```
 
 ## GitHub Pages

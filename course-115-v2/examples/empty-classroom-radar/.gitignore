@@ -1,0 +1,7 @@
+# 重新安裝／重新產生即可，不進版本控制
+node_modules/
+.hyperframes/
+renders/
+hyperframes/tools/.fonts-tmp/
+__pycache__/
+*.log

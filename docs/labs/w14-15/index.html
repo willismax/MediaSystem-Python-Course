@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="多媒體系統 W14–15 互動實驗：從專題 PRD 到 30 秒短影音——Video Brief、時間預算與旁白計時、分鏡表、9:16 安全區與 Crop/Pad、素材包與 preflight、AI 協作 HyperFrames 動態圖像、時間軸與 MoviePy、SRT 字幕、驗收與期末技術提問準備。">
+<title>W14–15 從 PRD 到短影音</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: lab notebook — sticky index; animation strip + 9:16 example, then W14 planning benches and W15 production benches sharing one storyboard state; controls left, live result right. Same identity as the W08–W13 labs. */
+:root{
+  --bg:#121212; --surface:#1b1b1a; --sunk:#0c0c0c; --fg:#f2f0ea; --muted:#9c988f; --line:#33322f;
+  --accent:#ff7a1a; --accent-ink:#121212; --good:#5fc48a; --bad:#ff6b5e;
+  --display:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
+  --bg:#f6f4ef; --surface:#ffffff; --sunk:#ebe8e1; --fg:#1b1a17; --muted:#6b675f; --line:#d9d5cc;
+  --accent:#d95f00; --accent-ink:#ffffff; --good:#1e8a50; --bad:#c7362b; color-scheme:light}}
+:root[data-theme="light"]{
+  --bg:#f6f4ef; --surface:#ffffff; --sunk:#ebe8e1; --fg:#1b1a17; --muted:#6b675f; --line:#d9d5cc;
+  --accent:#d95f00; --accent-ink:#ffffff; --good:#1e8a50; --bad:#c7362b; color-scheme:light}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.7;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(2rem,5vw,3.4rem);font-weight:900}
+h2{font-size:clamp(1.45rem,3vw,2rem);font-weight:900}
+p{margin:0}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.eyebrow{font-family:var(--mono);font-size:.78rem;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.acc{color:var(--accent)} .muted{color:var(--muted)} a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:21;background:var(--bg)}
+.top .wrap{display:flex;gap:16px;align-items:center;padding-block:10px}
+.top .brand{font-family:var(--mono);font-weight:600;white-space:nowrap}
+.top nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.top nav a{color:var(--muted);text-decoration:none;font-size:.88rem;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.top nav a:hover,.top nav a.on{color:var(--fg);background:var(--surface)}
+.top nav .sep{color:var(--line);padding:4px 2px}
+.top .theme{margin-left:auto;flex:none;font-size:.82rem;padding:5px 12px;white-space:nowrap}
+.hero{padding-block:48px 24px;display:grid;gap:18px}
+.hero p.lede{max-width:46em;color:var(--muted);font-size:1.05rem}
+.views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.views div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:2px}
+.views b{font-size:1.05rem} .views span{color:var(--muted);font-size:.88rem}
+@media (max-width:700px){.views{grid-template-columns:minmax(0,1fr)}}
+.part{margin-top:24px;padding:14px 0;border-top:3px solid var(--accent);display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.part b{font-size:1.2rem} .part span{color:var(--muted)}
+button{font:inherit;font-size:.92rem;font-weight:700;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);padding:8px 16px;cursor:pointer}
+button:hover{border-color:var(--fg)} button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)} button.ghost{background:transparent}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+section.bench{padding-block:48px;border-top:1px solid var(--line);scroll-margin-top:64px}
+.bench-head{display:grid;gap:8px;margin-bottom:22px;max-width:52em}
+.bench-head .q{color:var(--muted)}
+.cols{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:28px;align-items:start}
+@media (max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.ctrl{display:grid;gap:14px}
+.ctrl label{display:grid;gap:4px;font-size:.92rem}
+.ctrl label .lab{display:flex;justify-content:space-between;gap:8px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font-size:.82rem;padding:5px 12px;font-weight:500}
+.seg button.on{border-color:var(--accent);color:var(--accent)}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:14px;min-width:0}
+.stats{display:flex;flex-wrap:wrap;gap:24px}
+.stat .v{font-family:var(--mono);font-size:1.6rem;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat .k{font-size:.8rem;color:var(--muted)}
+.try{border-left:3px solid var(--accent);padding:8px 14px;background:var(--sunk);border-radius:0 8px 8px 0;font-size:.93rem}
+.try b{color:var(--accent)}
+canvas{width:100%;height:auto;display:block;border-radius:8px;background:var(--sunk)}
+.cap{font-size:.8rem;color:var(--muted);margin-top:-6px}
+.chk{display:flex;gap:8px;align-items:center;font-size:.92rem}
+.chk input{accent-color:var(--accent);width:18px;height:18px}
+.quiz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:820px){.quiz{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.qc{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px}
+.qc select{font:inherit;font-size:.88rem;background:var(--sunk);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px}
+.qc.ok{border-color:var(--good)} .qc.no{border-color:var(--bad)}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--muted);font-size:.92rem}
+.drop.over{border-color:var(--accent);color:var(--fg)}
+footer{border-top:1px solid var(--line);padding-block:32px 48px;color:var(--muted);font-size:.88rem}
+.links{display:flex;flex-wrap:wrap;gap:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.anim{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:820px){.anim{grid-template-columns:minmax(0,1fr)}}
+.anim figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:grid}
+.anim video{width:100%;aspect-ratio:16/9;display:block;background:#000}
+.anim figcaption{padding:10px 14px 12px;font-size:.86rem;color:var(--muted)}
+.anim figcaption b{color:var(--fg);display:block;font-size:.98rem}
+pre.code{font-family:var(--mono);font-size:.82rem;line-height:1.55;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+code{font-family:var(--mono);font-size:.9em}
+.tablewrap{overflow-x:auto}
+table.tb{border-collapse:collapse;width:100%;font-size:.88rem}
+table.tb th,table.tb td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;white-space:nowrap}
+table.tb th{font-weight:500;color:var(--muted);font-size:.8rem}
+table.tb td.num{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+table.tb tr.bad td{color:var(--bad)}
+.pipe{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pipe span{font-size:.8rem;border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.pipe i{color:var(--muted);font-style:normal}
+.qz{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.qcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:10px;align-content:start}
+.qcard .opts{display:flex;flex-wrap:wrap;gap:6px}
+.qcard .opts button{font-size:.82rem;padding:5px 10px;font-weight:500;text-align:left}
+.qcard .opts button.right{border-color:var(--good);color:var(--good)}
+.qcard .opts button.wrong{border-color:var(--bad);color:var(--bad)}
+.qcard .fb{font-size:.86rem;color:var(--muted);min-height:1.4em}
+input[type=range]:disabled{opacity:.4}
+.ctrl label.chk,.form label.chk{display:flex;gap:8px;align-items:center}
+input[type=text],textarea,select{font:inherit;font-size:.92rem;background:var(--sunk);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:7px 10px;width:100%}
+textarea{min-height:72px;resize:vertical;line-height:1.6}
+.form label{display:grid;gap:4px;font-size:.92rem}
+.chks{display:flex;flex-wrap:wrap;gap:4px 16px}
+.flow{display:flex;align-items:stretch;gap:6px;overflow-x:auto;padding:6px 0;scrollbar-width:thin}
+.flow .fl{font-family:var(--mono);font-weight:600;color:var(--accent);align-self:center;min-width:3.4em}
+.flow i{color:var(--muted);font-style:normal;align-self:center}
+.flow button{display:grid;gap:2px;text-align:left;min-width:128px;font-weight:600;padding:8px 12px}
+.flow button small{font-weight:400;color:var(--muted);font-size:.78rem}
+.flow button.on{border-color:var(--accent);color:var(--accent)}
+.zgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:820px){.zgrid{grid-template-columns:minmax(0,1fr)}}
+.zcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;gap:10px;align-content:start;min-width:0}
+.zcard h3{font-size:1.02rem}
+.warncard{border-color:var(--bad)}
+dl.kv{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:6px 12px;margin:0;font-size:.9rem}
+dl.kv dt{color:var(--muted)} dl.kv dd{margin:0}
+ul.tight{margin:0;padding-left:1.2em;display:grid;gap:6px;font-size:.9rem}
+.align{display:flex;flex-wrap:wrap;gap:4px}
+.ac{display:grid;grid-template-rows:auto auto;min-width:2em;text-align:center;border:1px solid var(--line);border-radius:6px;background:var(--sunk);position:relative;padding:2px 4px;font-family:var(--mono)}
+.ac b{font-weight:500;line-height:1.5}.ac b+b{border-top:1px dashed var(--line)}
+.ac i{position:absolute;top:-9px;right:-6px;font-style:normal;font-size:.62rem;font-weight:700;border-radius:4px;padding:0 3px;color:var(--accent-ink)}
+.ac.tS{border-color:var(--accent)}.ac.tS i,.lgS{background:var(--accent)}
+.ac.tD{border-color:var(--bad)}.ac.tD i,.lgD{background:var(--bad)}
+.ac.tI{border-color:var(--good)}.ac.tI i,.lgI{background:var(--good)}
+.lgS,.lgD,.lgI{color:var(--accent-ink);border-radius:4px;padding:0 6px;margin-right:4px}
+td.wrap{white-space:normal;word-break:break-all}
+.bars{display:grid;gap:10px}
+.bars .br{display:grid;grid-template-columns:5em minmax(0,1fr) 8.5em;gap:10px;align-items:center;font-size:.9rem}
+.bars .bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.bars .bar i{display:block;height:100%;background:var(--accent)}
+.score select{width:auto;padding:4px 6px}
+.scenario .qcard{max-width:none}
+.pair2{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.pair2 canvas{max-width:100%;height:auto;border-radius:8px;background:var(--sunk)}
+.pair2 figure{margin:0;display:grid;gap:4px;flex:1 1 280px;min-width:0}
+.pair2 figure canvas{width:100%}
+#yCv,#qCv,#mCv{width:100%;cursor:crosshair;image-rendering:auto}
+#yCv{flex:1 1 320px;width:auto;max-width:100%} #yZm{width:min(272px,40vw);image-rendering:pixelated}
+table.coef{border-collapse:collapse;font-family:var(--mono);font-size:.74rem}
+table.coef td{border:1px solid var(--line);padding:2px 4px;text-align:right;min-width:2.6em}
+table.coef td.z{color:var(--muted);text-decoration:line-through;opacity:.6}
+table.coef td.nz{color:var(--accent);font-weight:600}
+.gopbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:end}
+.glab{font-size:.8rem;color:var(--muted);white-space:nowrap}
+.grow{display:flex;gap:3px;overflow-x:auto;padding-bottom:4px}
+.gf{position:relative;flex:0 0 26px;height:96px;padding:0;border-radius:5px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-weight:600;background:var(--sunk)}
+.gf i{position:absolute;left:3px;right:3px;bottom:30px;border-radius:3px;background:var(--line)}
+.gf b{font-size:.78rem;line-height:1}.gf small{font-size:.6rem;color:var(--muted);margin-bottom:3px}
+.gf.gI i{background:var(--accent)}.gf.gP i{background:var(--fg);opacity:.55}.gf.gB i{background:var(--muted);opacity:.5}
+.gf{max-height:none}.gf i{max-height:60px}
+.gf.need{border-color:var(--good);box-shadow:0 0 0 2px var(--good) inset}
+.gf.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.gf.cut::after{content:"✂";position:absolute;top:-2px;font-size:.7rem;color:var(--bad)}
+.box .ctn{border:2px solid var(--accent);border-radius:10px;padding:12px;display:grid;gap:8px}
+.box .ctn>small{color:var(--muted);font-family:var(--mono);font-size:.78rem}
+.box .st{display:flex;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--sunk);font-size:.9rem}
+.box .st-video{border-left:4px solid var(--accent)}.box .st-audio{border-left:4px solid var(--good)}.box .st-meta,.box .st-data{border-left:4px solid var(--muted)}
+.warn{color:var(--bad)}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.tcard{display:grid;gap:8px;align-content:start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;color:var(--fg);text-decoration:none}
+.tcard:hover{border-color:var(--accent)}.tcard p{font-size:.9rem;margin:0}
+.pill{font-size:.72rem;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted);white-space:nowrap}
+#eOrig,#eDec{width:100%;height:auto}
+</style>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}img{max-width:100%}
+.animwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,240px);gap:14px;align-items:start}
+@media (max-width:900px){.animwrap{grid-template-columns:minmax(0,1fr)}}
+.phone-fig{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:grid;justify-items:center}
+.phone-fig video{width:100%;max-width:240px;aspect-ratio:9/16;background:#000;display:block}
+.phone-fig figcaption{padding:10px 14px 12px;font-size:.86rem;color:var(--muted);width:100%}.phone-fig figcaption b{display:block;color:var(--fg)}
+.anim{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.mapbox{display:grid;gap:8px}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto 8.5em;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--sunk)}
+.mrow small{display:block;color:var(--muted);font-size:.76rem}.mrow span{font-size:.9rem}.mrow i{color:var(--accent);font-style:normal}.mrow>b{color:var(--accent);font-size:.9rem}
+input[type=number]{font:inherit;font-size:.9rem;background:var(--sunk);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+table.edit input,table.edit select,table.budget input{padding:4px 6px;font-size:.84rem;min-width:6em}
+table.edit td,table.budget td{padding:4px 4px;vertical-align:top}
+table.budget input[type=text]{min-width:20em}
+.budgetbar{display:flex;height:40px;margin-top:12px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.bseg{position:relative;border-right:2px solid var(--bg);background:var(--surface);min-width:0}
+.bseg i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);opacity:.35}
+.bseg.over i{background:var(--bad);opacity:.6}
+.bseg span{position:relative;font-size:.76rem;padding:2px 6px;white-space:nowrap;display:block;line-height:36px;overflow:hidden;text-overflow:ellipsis}
+.bseg.empty{background:repeating-linear-gradient(45deg,var(--sunk),var(--sunk) 6px,transparent 6px,transparent 12px)}
+.lanes{position:relative;margin-top:14px;display:grid;gap:4px;padding-bottom:22px}
+.lane{display:grid;grid-template-columns:4.5em minmax(0,1fr);align-items:center}
+.lane>span{font-size:.76rem;color:var(--muted);font-family:var(--mono)}
+.lane>div{position:relative;height:28px;background:var(--sunk);border-radius:6px}
+.lanes.big .lane>div{height:34px}
+.lane i{position:absolute;top:3px;bottom:3px;border-radius:5px;background:var(--fg);color:var(--bg);font-style:normal;font-size:.7rem;padding:0 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:22px;opacity:.85;border-left:2px solid var(--bg)}
+.lanes.big .lane i{line-height:28px}
+.lane i.mot{background:var(--accent);color:var(--accent-ink)}.lane i.voc{background:var(--good);color:#111}.lane i.bgm{background:var(--muted);color:#111}.lane i.sub{background:#60a5fa;color:#111}
+.lanes .head{position:absolute;top:0;bottom:18px;width:2px;background:var(--bad);z-index:2}
+.lanes .ticks{position:absolute;left:0;right:0;bottom:0;height:18px}.lanes .ticks b{position:absolute;font-size:.66rem;color:var(--muted);font-weight:400;transform:translateX(-50%)}
+canvas.phone{width:min(300px,100%);height:auto;border-radius:18px;border:6px solid #222;background:#000}
+ul.pf{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:.88rem;max-height:360px;overflow:auto}
+ul.pf li{padding:4px 10px;border-radius:6px;background:var(--sunk);border-left:4px solid var(--line)}
+ul.pf li b{font-family:var(--mono);font-size:.74rem;margin-right:6px}
+.pf-error{border-left-color:var(--bad)!important}.pf-error b{color:var(--bad)}
+.pf-warning{border-left-color:var(--accent)!important}.pf-warning b{color:var(--accent)}
+.pf-pass{border-left-color:var(--good)!important}.pf-pass b{color:var(--good)}
+.steps{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.steps span{display:flex;gap:6px;align-items:center;font-size:.84rem;border:1px solid var(--line);border-radius:999px;padding:4px 12px;background:var(--surface)}
+.steps span b{font-family:var(--mono);color:var(--muted)}.steps span.me{border-color:var(--accent)}.steps span.me b{color:var(--accent)}
+.steps i{color:var(--muted);font-style:normal}
+.chks2{display:grid;gap:6px}.chks2 label{font-size:.9rem}
+.hfstage{width:270px;height:480px;flex:none;position:relative;overflow:hidden;border-radius:18px;border:6px solid #222;background:#0f172a}
+.hfroot{position:absolute;left:0;top:0;width:720px;height:1280px;transform:scale(.375);transform-origin:0 0;color:#fff;font-family:"Noto Sans TC",sans-serif;--ac:#22c55e}
+.hfel{position:absolute;left:64px;right:64px;text-align:center}
+.hfel b{flex:none;width:64px;height:64px;border-radius:50%;background:var(--ac);color:#0f172a;display:inline-flex;align-items:center;justify-content:center}
+.hfel small{font-size:.35em;margin-left:.15em}
+.hfsafe{position:absolute;left:64px;right:64px;top:160px;bottom:320px;border:3px dashed rgba(95,196,138,.55);pointer-events:none}
+canvas.mini{width:150px;height:150px;border-radius:8px;border:1px solid var(--line)}
+.qa-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.qacard{display:grid;text-align:left;min-height:120px;font-weight:500;padding:16px;border-radius:12px;background:var(--surface);align-content:start;gap:8px;line-height:1.6}
+.qacard .q{font-weight:700}.qacard .a{display:none;color:var(--muted);font-size:.88rem}
+.qacard.flip{border-color:var(--accent)}.qacard.flip .a{display:block}
+details summary{cursor:pointer;color:var(--muted);font-size:.9rem;margin-top:8px}
+.drop{display:block;border:1.5px dashed var(--line);border-radius:10px;padding:12px;text-align:center;font-size:.88rem;color:var(--muted);cursor:pointer}.drop.over{border-color:var(--accent)}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <span class="brand">W14–15<span class="acc">／</span>從 PRD 到短影音</span>
+  <nav id="nav">
+    <a href="#anim">動畫</a><span class="sep">｜</span>
+    <a href="#prd">PRD→Brief</a><a href="#budget">時間預算</a><a href="#story">分鏡</a><a href="#safe">9:16</a><a href="#assets">素材包</a><span class="sep">｜</span>
+    <a href="#ai">AI 提示</a><a href="#hf">動態圖像</a><a href="#tl">時間軸</a><a href="#srt">字幕</a><a href="#qa">驗收</a><span class="sep">｜</span>
+    <a href="#final">期末準備</a><a href="#tools">工具</a><a href="#check">檢核</a>
+  </nav>
+  <button class="ghost theme" id="themeBtn" type="button" aria-label="切換深色／淺色">☾ 深色</button>
+</div></header>
+
+<main class="wrap">
+  <div class="hero">
+    <span class="eyebrow">多媒體系統・MS-115 日間部・Week 14–15</span>
+    <h1>把專題 PRD 變成一支 <span class="acc">30 秒</span>的短影音</h1>
+    <p class="lede">期末每組都要介紹自己的專題。這兩週把 PRD 接下去：先決定影片要說的一件事、排時間、畫分鏡、整理素材包（W14），再和 AI 一起做動態圖像、組時間軸、加字幕、編碼驗收（W15）。這一頁的實驗會共用同一份分鏡資料：前面改了，後面跟著變。</p>
+    <div class="views">
+      <div><b>W14 規劃</b><span>PRD → Core Message → 時間預算 → 分鏡表 → 素材包與 preflight</span></div>
+      <div><b>W15 製作</b><span>AI 動態圖像（HyperFrames）→ 時間軸 → 字幕 → FFmpeg 編碼 → 驗收</span></div>
+      <div><b class="acc">期末</b><span>一支能播的 Demo 短片，加上答得出技術提問的紀錄</span></div>
+    </div>
+  </div>
+
+  <section class="bench" id="anim">
+    <div class="bench-head"><span class="eyebrow">動畫講解與範例成品</span><h2>先看流程，再看一支做好的範例</h2>
+      <p class="q">三支講解動畫各 40 秒左右，沒有旁白，適合邊播邊講。右邊是用同一套流程做出來的 9:16 範例短片：虛構專題「空教室雷達」，它的 PRD、分鏡表、素材紀錄和 AI 提示都放在 repo 裡，可以照著做。</p></div>
+    <div class="animwrap">
+      <div class="anim" id="animGrid">
+        <figure><video controls playsinline preload="none" poster="media/w1415-1-prd-to-storyboard.jpg" src="media/w1415-1-prd-to-storyboard.mp4"></video><figcaption><b>1・從 PRD 到分鏡</b>Core Message、時間預算、分鏡表</figcaption></figure>
+        <figure><video controls playsinline preload="none" poster="media/w1415-2-asset-contract.jpg" src="media/w1415-2-asset-contract.mp4"></video><figcaption><b>2・素材包是輸入契約</b>ID、ASSET_LOG、preflight、同意範圍</figcaption></figure>
+        <figure><video controls playsinline preload="none" poster="media/w1415-3-ai-motion-loop.jpg" src="media/w1415-3-ai-motion-loop.mp4"></video><figcaption><b>3・和 AI 一起做動態圖像</b>提示 → HTML → lint → 預覽 → 檢查 → render</figcaption></figure>
+      </div>
+      <figure class="phone-fig" id="exFig"><video controls playsinline preload="none" poster="media/example-short.jpg" src="media/example-short.mp4"></video><figcaption><b>範例成品：空教室雷達</b><a href="https://github.com/willismax/MediaSystem-Python-Course/tree/main/course-115-v2/examples/empty-classroom-radar" target="_blank" rel="noopener">看完整專案資料夾</a></figcaption></figure>
+    </div>
+  </section>
+
+  <div class="part"><b>W14 規劃</b><span>從 PRD 決定要說什麼，排出時間與分鏡，整理成別人拿得到的素材包</span></div>
+
+  <section class="bench" id="prd">
+    <div class="bench-head"><span class="eyebrow">實驗 1・14.1、PRD 第 9 節</span><h2>從 PRD 長出 Video Brief</h2>
+      <p class="q">短影音常失敗在想講太多。從 PRD 挑出一句話定位、痛點、Demo 流程和成功指標，整支影片只講一件事（Core Message）。沒有 PRD 的組，先下載範本寫一頁。</p></div>
+    <div class="cols">
+      <div class="ctrl form">
+        <div class="row"><button class="ghost" id="pEx">填入範例：空教室雷達</button><button class="ghost" id="pClr">清空</button></div>
+        <label>專案名稱<input type="text" id="pName"></label>
+        <label>給誰<input type="text" id="pWho"></label>
+        <label>在什麼情境遇到什麼問題<input type="text" id="pPain"></label>
+        <label>用什麼方式<input type="text" id="pHow"></label>
+        <label>得到什麼結果（最好有數字）<input type="text" id="pGain"></label>
+        <label>Demo 流程（一行一步，3–5 步）<textarea id="pDemo"></textarea></label>
+        <label>成功指標<input type="text" id="pMetric"></label>
+        <p class="muted" style="font-size:.86rem">範本：<a href="https://github.com/willismax/MediaSystem-Python-Course/blob/main/course-115-v2/templates/PROJECT_PRD.md" target="_blank" rel="noopener">PROJECT_PRD.md</a>、<a href="https://github.com/willismax/MediaSystem-Python-Course/blob/main/course-115-v2/templates/VIDEO_BRIEF.md" target="_blank" rel="noopener">VIDEO_BRIEF.md</a></p>
+      </div>
+      <div class="stage">
+        <div class="mapbox" id="pMap"></div>
+        <div class="row" style="justify-content:space-between"><b>VIDEO_BRIEF.md（草稿）</b><button id="pCopy">複製</button></div>
+        <pre class="code" id="pOut"></pre>
+        <p id="pWarn" class="muted" style="font-size:.9rem"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="bench" id="budget">
+    <div class="bench-head"><span class="eyebrow">實驗 2・14.2–14.3</span><h2>時間預算：旁白要念出來計時</h2>
+      <p class="q">用五段結構分配 30 秒：Hook、Context、Process、Result、Close。字數只能粗估，專有名詞、數字、停頓都會讓旁白變長。按「TTS 念一次」用瀏覽器語音實際量秒數，或按「我自己念」用碼表計時。</p></div>
+    <div class="lab">目標長度</div><div class="seg" id="bTotal"></div>
+    <div class="tablewrap" style="margin-top:12px"><table class="tb budget" id="bTb"></table></div>
+    <div class="budgetbar" id="bBar"></div>
+    <p id="bNote" style="margin-top:8px"></p>
+    <div class="try" style="margin-top:12px"><b>動手：</b>先猜這句旁白要幾秒，再按 TTS 念一次。差多少？超時的段落，先改稿，不要靠剪輯硬塞。改好的時間會自動帶到下面的分鏡表。</div>
+  </section>
+
+  <section class="bench" id="story">
+    <div class="bench-head"><span class="eyebrow">實驗 3・14.4–14.5</span><h2>分鏡表是時間軸的藍圖</h2>
+      <p class="q">每一列是一個 Shot：幾秒到幾秒、畫面、旁白、字卡、聲音、用哪個素材（Asset ID）、怎麼轉場。Scene 是情境、Shot 是一段有時間的畫面、Asset 是真的檔案；FFmpeg 只吃檔案，不吃描述。</p></div>
+    <div class="row"><button id="sAdd">＋ 新增一列</button><button id="sFromBudget">依時間預算重建</button><button id="sCsv">複製 storyboard.csv</button><button class="ghost" id="sPaste">貼上 CSV 匯入</button></div>
+    <div class="tablewrap" style="margin-top:12px"><table class="tb edit" id="sTb"></table></div>
+    <div class="lanes" id="sLane"></div>
+    <ul class="tight" id="sIssues" style="margin-top:8px"></ul>
+    <textarea id="sPasteBox" hidden placeholder="把 storyboard.csv 的內容貼在這裡，再按一次「貼上 CSV 匯入」" style="margin-top:8px;min-height:120px" class="mono"></textarea>
+  </section>
+
+  <section class="bench" id="safe">
+    <div class="bench-head"><span class="eyebrow">實驗 4・14.7–14.8、15.3–15.4</span><h2>9:16 的安全區，與 Crop 還是 Pad</h2>
+      <p class="q">課程規格是 720 × 1280。橫的素材放進直的畫布有兩種做法：Cover＋Crop 用 max() 鋪滿、會裁掉；Contain＋Pad 用 min() 完整保留、會留邊。平台的帳號名稱、說明文字和按鈕會蓋住上下與右側，字幕和重點要放在安全區內。</p></div>
+    <div class="cols">
+      <div class="ctrl">
+        <div class="lab">素材</div><div class="seg" id="aSrc"></div>
+        <label class="drop" id="aDrop">或拖一張自己的圖到這裡<input type="file" id="aFile" accept="image/*" hidden></label>
+        <div class="lab">放進 9:16 的方式</div><div class="seg" id="aMode"></div>
+        <label class="chk"><input type="checkbox" id="aUi" checked>疊上平台介面（示意）</label>
+        <label class="chk"><input type="checkbox" id="aZone" checked>顯示安全區（本課建議值）</label>
+        <label>字幕<input type="text" id="aSub" value="30 秒內找到現在能用的空教室"></label>
+        <label><span class="lab">字幕位置（距離底部）<span class="mono" id="aPosV"></span></span><input type="range" id="aPos" min="40" max="700" step="10" value="380"></label>
+        <pre class="code" id="aCode"></pre>
+      </div>
+      <div class="stage"><div class="row" style="align-items:flex-start;gap:20px;flex-wrap:wrap"><canvas id="aCv" width="360" height="640" class="phone"></canvas>
+        <div style="flex:1 1 220px;display:grid;gap:12px"><div class="stats"><div class="stat"><div class="v acc" id="aScale"></div><div class="k">縮放比例</div></div><div class="stat"><div class="v" id="aLoss"></div><div class="k" id="aLossK">被裁掉</div></div></div><ul class="tight" id="aWarn"></ul>
+        <p class="muted" style="font-size:.86rem">安全區：上 160 px、下 320 px、左右 64 px（720 × 1280 座標）。這是本課建議值，各平台介面不同，上傳前用實機看一次。</p></div></div></div>
+    </div>
+  </section>
+
+  <section class="bench" id="assets">
+    <div class="bench-head"><span class="eyebrow">實驗 5・14.9–14.24</span><h2>素材包與 preflight：別人拿得到才算完成</h2>
+      <p class="q">ASSET_LOG.csv 是每個素材的技術身分證：ID 不變、檔名可以改。素材進專案時回答三個問題：它是什麼？從哪裡來？為什麼可以用？下面的 preflight 會比對分鏡表（需求）和素材紀錄（供給）。範例資料裡故意留了幾個問題。</p></div>
+    <div class="row"><button id="lAdd">＋ 新增素材</button><button id="lCsv">複製 ASSET_LOG.csv</button><span class="muted" style="font-size:.86rem">踹一下：</span><button class="ghost" data-kick="dup">重複 ID</button><button class="ghost" data-kick="blank">清空來源</button><button class="ghost" data-kick="name">檔名 final_final</button><button class="ghost" data-kick="drop">刪掉一個素材</button><button class="ghost" id="lReset">還原範例</button></div>
+    <div class="tablewrap" style="margin-top:12px"><table class="tb edit" id="lTb"></table></div>
+    <div class="cols" style="margin-top:16px">
+      <div class="stage"><div class="row" style="justify-content:space-between"><b>preflight 結果</b><span id="lSum" class="mono"></span></div><ul class="pf" id="lOut"></ul>
+        <p class="muted" style="font-size:.86rem">preflight 只檢查資料結構：檔案有沒有、欄位有沒有填。它不能判斷授權是否合法、同意範圍夠不夠、內容適不適合。PASS 不等於可以公開。</p></div>
+      <div class="stage"><b>專案資料夾（14.10、14.25）</b><pre class="code" id="lTree"></pre></div>
+    </div>
+  </section>
+
+  <div class="part"><b>W15 製作</b><span>和 AI 一起做動態圖像，組時間軸、加字幕、編碼、驗收</span></div>
+
+  <section class="bench" id="ai">
+    <div class="bench-head"><span class="eyebrow">實驗 6・AI 協作</span><h2>寫給 AI agent 的動態圖像提示</h2>
+      <p class="q">HyperFrames 是 HeyGen 開源的框架：用 HTML 寫畫面、用 GSAP 時間軸寫動畫，再算成 MP4，而且附了給 AI agent 用的 skills。AI 很會寫 HTML，所以可以請它照分鏡做動態圖像。選一個鏡頭，下面會依分鏡表和規格組出提示。</p></div>
+    <div class="steps" id="aiSteps"></div>
+    <div class="cols" style="margin-top:16px">
+      <div class="ctrl form">
+        <label>要請 AI 做的鏡頭<select id="iShot"></select></label>
+        <label>動作節奏（照時間寫）<textarea id="iPace">0–1 秒標題出現，接著重點依序出現，最後停 2 秒讓觀眾讀。</textarea></label>
+        <label>背景色／主色<input type="text" id="iColor" value="#0f172a ／ #22c55e"></label>
+        <label>提供的素材檔（只准用這些）<input type="text" id="iAssets"></label>
+        <pre class="code">npx skills add heygen-com/hyperframes   # 安裝 agent skills（一次）
+npx hyperframes lint my-shot           # 檢查
+npx hyperframes preview my-shot        # 預覽、拖時間軸
+npx hyperframes render my-shot -o S03_motion_v1.mp4 --fps 30</pre>
+      </div>
+      <div class="stage"><div class="row" style="justify-content:space-between"><b>提示（貼給你的 AI agent）</b><button id="iCopy">複製</button></div><pre class="code" id="iOut"></pre>
+        <b>拿到結果後，你要檢查</b><div class="chks2" id="iChk"></div></div>
+    </div>
+  </section>
+
+  <section class="bench" id="hf">
+    <div class="bench-head"><span class="eyebrow">實驗 7・HyperFrames 合成</span><h2>可以拖時間軸的動態圖像：不靠 AI 也能起步</h2>
+      <p class="q">HyperFrames 的動畫必須能「跳到任何一格」：算第 45 格時，不能依賴前面播了什麼。這裡用同樣的原則做了五種版型，從分鏡帶入文字，拖曳滑桿看每一格，再下載成 HyperFrames 專案的 index.html，交給 AI 改或直接 render（字型檔放進 assets/fonts/，lint 才會通過）。</p></div>
+    <div class="cols">
+      <div class="ctrl form">
+        <label>從分鏡帶入<select id="hShot"></select></label>
+        <div class="lab">版型</div><div class="seg" id="hTpl"></div>
+        <label>主文字<input type="text" id="hT1"></label>
+        <label>副文字<input type="text" id="hT2"></label>
+        <label>數字／單位（數字跳動版型）<input type="text" id="hNum" value="28 秒"></label>
+        <label>步驟（一行一個，最多 3 個）<textarea id="hSteps"></textarea></label>
+        <label>長度（秒）<input type="text" id="hDur" value="5"></label>
+        <div class="row"><button class="primary" id="hPlay">▶ 播放</button><button id="hDl">⬇ 下載 index.html</button></div>
+      </div>
+      <div class="stage">
+        <div class="row" style="align-items:flex-start;gap:20px;flex-wrap:wrap">
+          <div class="hfstage" id="hStage"></div>
+          <div style="flex:1 1 240px;display:grid;gap:12px;min-width:0">
+            <label><span class="lab">時間<span class="mono" id="hTV"></span></span><input type="range" id="hT" min="0" max="150" step="1" value="30"></label>
+            <p class="muted" style="font-size:.86rem">滑桿每一格是 1/30 秒。拖到哪裡，畫面就是那一格，和播放順序無關。</p>
+            <div class="lab">為什麼不能用 Math.random？</div><div class="seg" id="hRnd"></div>
+            <div class="row"><canvas id="hR1" width="150" height="150" class="mini"></canvas><canvas id="hR2" width="150" height="150" class="mini"></canvas></div>
+            <p id="hRndNote" style="font-size:.9rem"></p>
+          </div></div>
+        <details><summary>看下載的 index.html</summary><pre class="code" id="hCode" style="max-height:320px;overflow:auto"></pre></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="bench" id="tl">
+    <div class="bench-head"><span class="eyebrow">實驗 8・15.1、15.7–15.8、15.14、15.18</span><h2>時間軸：每個素材什麼時候出現、多久、在哪一層</h2>
+      <p class="q">合成的核心是 Start、Duration、Layer。下面的時間軸直接由分鏡表產生：V1 是鏡頭、V2 是動態圖像、A1 是旁白、A2 是背景音樂、S 是字幕。拖動播放頭看每個時間點有哪些東西。右邊產生的 MoviePy 2.x 程式也是從分鏡表算出來的。</p></div>
+    <div class="lanes big" id="tLane"></div>
+    <label style="margin-top:8px"><span class="lab">播放頭<span class="mono" id="tHeadV"></span></span><input type="range" id="tHead" min="0" max="300" step="1" value="90"></label>
+    <p id="tNow" class="mono" style="font-size:.9rem"></p>
+    <div class="cols" style="margin-top:16px">
+      <div class="ctrl">
+        <div class="lab">Ken Burns：Scale ＝ f(t)</div>
+        <label><span class="lab">起始縮放<span class="mono" id="kS0V"></span></span><input type="range" id="kS0" min="100" max="130" step="1" value="100"></label>
+        <label><span class="lab">結束縮放<span class="mono" id="kS1V"></span></span><input type="range" id="kS1" min="100" max="130" step="1" value="110"></label>
+        <label><span class="lab">長度<span class="mono" id="kDV"></span></span><input type="range" id="kD" min="1" max="8" step="0.5" value="3"></label>
+        <div class="seg" id="kEase"></div>
+        <canvas id="kCv" width="600" height="220"></canvas>
+      </div>
+      <div class="stage"><div class="row" style="justify-content:space-between"><b>MoviePy 2.x（由分鏡表產生）</b><button id="tCopy">複製</button></div><pre class="code" id="tCode" style="max-height:420px;overflow:auto"></pre>
+        <pre class="code" id="tPrev"></pre></div>
+    </div>
+  </section>
+
+  <section class="bench" id="srt">
+    <div class="bench-head"><span class="eyebrow">實驗 9・15.9–15.12</span><h2>SRT 字幕：自己產生，也自己檢查</h2>
+      <p class="q">字幕來自分鏡表的旁白欄（或 Whisper 的 segments）。<code>to_srt_time()</code> 要處理毫秒三位數、跨分鐘、跨小時；也要擋掉空字幕、結束早於開始、太長的句子。燒錄字幕任何播放器都看得到，但改字要重新編碼。</p></div>
+    <div class="cols">
+      <div class="ctrl"><label><span class="lab">每行最多幾個字<span class="mono" id="rMaxV"></span></span><input type="range" id="rMax" min="10" max="24" step="1" value="16"></label>
+        <label><span class="lab">整體位移<span class="mono" id="rOffV"></span></span><input type="range" id="rOff" min="-1" max="1" step="0.05" value="0"></label>
+        <div class="row"><button id="rCopy">複製 SRT</button><button id="rDl">⬇ 下載 subtitle.srt</button></div>
+        <pre class="code" id="rCmd"></pre></div>
+      <div class="stage"><ul class="pf" id="rIssues"></ul><pre class="code" id="rOut" style="max-height:340px;overflow:auto"></pre></div>
+    </div>
+  </section>
+
+  <section class="bench" id="qa">
+    <div class="bench-head"><span class="eyebrow">實驗 10・15.15–15.21</span><h2>驗收：ffprobe 通過，再看一次、聽一次</h2>
+      <p class="q">先用 Preview Mode 快速檢查（360 × 640、前 8 秒、ultrafast、CRF 28），定稿再輸出正式版。正式版貼上 ffprobe 的 JSON，自動檢查規格；接著照「看 → 想 → 踹 → 聽 → 驗」逐項確認。</p></div>
+    <div class="cols">
+      <div class="ctrl form"><label>ffprobe 輸出（JSON）<textarea id="qJson" class="mono" style="min-height:220px;font-size:.78rem"></textarea></label>
+        <pre class="code">ffprobe -v error -show_format -show_streams -of json final.mp4</pre></div>
+      <div class="stage"><ul class="pf" id="qOut"></ul><b>Playback QA（勾選會記在這台瀏覽器）</b><div class="chks2" id="qChk"></div></div>
+    </div>
+  </section>
+
+  <section class="bench" id="final">
+    <div class="bench-head"><span class="eyebrow">期末報告</span><h2>把影片接回專題：準備技術提問</h2>
+      <p class="q">期末每組介紹自己的專題，老師會做技術提問。影片只是其中一個交付物，提問會回到你的 PRD、分鏡、素材紀錄和 AI 紀錄。點卡片看「好答案會提到什麼」。</p></div>
+    <div class="qa-cards" id="fCards"></div>
+    <div class="stage" style="margin-top:16px"><b>期末交付清單</b><div class="chks2" id="fChk"></div></div>
+  </section>
+
+  <section class="bench" id="tools">
+    <div class="bench-head"><span class="eyebrow">工具箱</span><h2>這兩週用到的工具</h2>
+      <p class="q">都可以免費使用；授權寫在右上角。HyperFrames 用來做動態圖像，MoviePy 或 FFmpeg 負責把所有素材接成一支影片。</p></div>
+    <div class="tgrid" id="tGrid"></div>
+  </section>
+
+  <section class="bench" id="check">
+    <div class="bench-head"><span class="eyebrow">檢核・14.28、15.23</span><h2>做完實驗，檢查一下</h2><p class="q">點選答案，會立刻告訴你對不對和原因。</p></div>
+    <div class="qz" id="qz"></div>
+    <p class="muted" style="margin-top:12px" id="qzScore"></p>
+  </section>
+</main>
+
+<footer><div class="wrap" style="display:grid;gap:12px">
+  <div class="links">
+    <a href="https://hackmd.io/o0oORkWxQXe1Fi9Y1xXX3A" target="_blank" rel="noopener">講義：第 14 章｜從腳本、分鏡到素材包</a>
+    <a href="https://hackmd.io/ZUzEHmABQK-Oqm4FEU5Rrg" target="_blank" rel="noopener">講義：第 15 章｜短影音合成：FFmpeg 與 MoviePy</a>
+    <a href="https://colab.research.google.com/github/willismax/MediaSystem-Python-Course/blob/main/course-115-v2/colab/W14-15_%E5%BE%9EPRD%E5%88%B0%E7%9F%AD%E5%BD%B1%E9%9F%B3.ipynb" target="_blank" rel="noopener">Colab：W14–15 從 PRD 到短影音</a>
+    <a href="https://github.com/willismax/MediaSystem-Python-Course/tree/main/course-115-v2/templates" target="_blank" rel="noopener">範本：PRD、Video Brief、分鏡、素材紀錄、AI 提示</a>
+    <a href="../w13/">上一週：W13 影片編碼實驗室</a>
+  </div>
+  <p>這一頁的資料只存在你的瀏覽器裡，重新整理會回到範例。要保存請用各區的「複製」或「下載」。動畫原始檔（HyperFrames）在 repo 的 <code>course-115-v2/animations/w14-15/</code>。</p>
+</div></footer>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const SR=22050;
+let AC=null;function ctx(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+/* Playback: render to a WAV and play it with an <audio> element, which phones play even with the
+   silent switch on (iOS mutes Web Audio in that case). Web Audio is the fallback. */
+let cur=null,url=null;const AEL=new Audio();AEL.preload='auto';AEL.setAttribute('playsinline','');
+function wavBlob(d,sr){const n=d.length,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+ for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.round(Math.max(-1,Math.min(1,d[i]))*32767),true);return new Blob([b],{type:'audio/wav'})}
+function playWebAudio(d,sr){const ac=ctx();if(!ac)return;if(cur){try{cur.stop()}catch(e){}}const b=ac.createBuffer(1,d.length,sr);b.getChannelData(0).set(d);const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start();cur=s}
+function play(y,sr=SR){const d=new Float32Array(y.length);for(let i=0;i<y.length;i++)d[i]=.9*Math.max(-1,Math.min(1,y[i]));
+ const n=Math.min(300,d.length>>2);for(let i=0;i<n;i++){d[i]*=i/n;d[d.length-1-i]*=i/n}
+ if(cur){try{cur.stop()}catch(e){}cur=null}
+ try{AEL.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(wavBlob(d,sr));AEL.src=url;AEL.currentTime=0;const p=AEL.play();if(p&&p.catch)p.catch(()=>playWebAudio(d,sr))}catch(e){playWebAudio(d,sr)}}
+function rng(seed){return()=>{let t=(seed+=0x6D2B79F5);t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+function gauss(r){let u=0,v=0;while(!u)u=r();while(!v)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const tone=(f,sec,a=.3,sr=SR)=>Float32Array.from({length:Math.round(sr*sec)},(_,i)=>a*Math.sin(2*Math.PI*f*i/sr));
+function harm(f,sec,amps,decay=0,a=.3){const n=Math.round(SR*sec),y=new Float32Array(n);let m=0;for(let i=0;i<n;i++){const t=i/SR;let s=0;amps.forEach((A,k)=>s+=A*Math.sin(2*Math.PI*f*(k+1)*t));if(decay)s*=Math.exp(-t*decay);y[i]=s;m=Math.max(m,Math.abs(s))}for(let i=0;i<n;i++)y[i]*=a/m;return y}
+function clap(sec=.4,a=.6,seed=3){const r=rng(seed),n=Math.round(SR*sec);return Float32Array.from({length:n},(_,i)=>a*gauss(r)*Math.exp(-i/SR*45))}
+function sweep(f0,f1,sec,a=.3){const n=Math.round(SR*sec);return Float32Array.from({length:n},(_,i)=>{const t=i/SR;return a*Math.sin(2*Math.PI*(f0*t+(f1-f0)*t*t/(2*sec)))})}
+const cat=(...a)=>{const n=a.reduce((s,x)=>s+x.length,0),y=new Float32Array(n);let o=0;a.forEach(x=>{y.set(x,o);o+=x.length});return y};
+const add=(...a)=>{const n=Math.max(...a.map(x=>x.length)),y=new Float32Array(n);a.forEach(x=>{for(let i=0;i<x.length;i++)y[i]+=x[i]});return y};
+const sil=s=>new Float32Array(Math.round(SR*s));
+
+/* FFT (radix-2, in place) */
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+ for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<len/2;k++){const ur=re[i+k],ui=im[i+k],xr=re[i+k+len/2]*cr-im[i+k+len/2]*ci,xi=re[i+k+len/2]*ci+im[i+k+len/2]*cr;re[i+k]=ur+xr;im[i+k]=ui+xi;re[i+k+len/2]=ur-xr;im[i+k+len/2]=ui-xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+const hann=n=>Float32Array.from({length:n},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(n-1)));
+function spectrum(y,N=16384){const n=Math.min(N,1<<Math.floor(Math.log2(y.length))),re=new Float32Array(N),im=new Float32Array(N),off=0;for(let i=0;i<Math.min(y.length,N);i++)re[i]=y[i];fft(re,im);return Float32Array.from({length:N/2},(_,k)=>Math.hypot(re[k],im[k]))}
+function stft(y,nfft,hop,sr=SR){const w=hann(nfft),frames=[];for(let s=0;s+nfft<=y.length;s+=hop){const re=new Float32Array(nfft),im=new Float32Array(nfft);for(let i=0;i<nfft;i++)re[i]=y[s+i]*w[i];fft(re,im);frames.push(Float32Array.from({length:nfft/2},(_,k)=>Math.hypot(re[k],im[k])))}return frames}
+
+/* drawing */
+function cv(id){const c=$(id),g=c.getContext('2d');return[c,g]}
+function clear(g,c){g.fillStyle=css('--sunk');g.fillRect(0,0,c.width,c.height)}
+function drawWave(id,y,{x0=0,x1=y.length,col=css('--fg'),lw=3,clearIt=true,yScale=1,dots=null}={}){const[c,g]=cv(id);if(clearIt){clear(g,c);g.strokeStyle=css('--line');g.lineWidth=2;g.beginPath();g.moveTo(0,c.height/2);g.lineTo(c.width,c.height/2);g.stroke()}
+ const n=x1-x0,H=c.height/2-14;g.strokeStyle=col;g.lineWidth=lw;g.beginPath();
+ if(n>c.width*2){for(let px=0;px<c.width;px++){let mn=1,mx=-1;const a=x0+Math.floor(px/c.width*n),b=x0+Math.floor((px+1)/c.width*n);for(let i=a;i<b;i++){mn=Math.min(mn,y[i]);mx=Math.max(mx,y[i])}g.moveTo(px,c.height/2-mx*H*yScale);g.lineTo(px,c.height/2-mn*H*yScale)}}
+ else for(let i=0;i<n;i++){const X=i/(n-1)*c.width,Y=c.height/2-y[x0+i]*H*yScale;i?g.lineTo(X,Y):g.moveTo(X,Y)}g.stroke()}
+function drawSpec(id,y,fmax=4000){const[c,g]=cv(id);clear(g,c);const N=16384,S=spectrum(y,N),bin=SR/N,kmax=Math.min(S.length,Math.floor(fmax/bin));let m=0;for(let k=1;k<kmax;k++)m=Math.max(m,S[k]);
+ g.strokeStyle=css('--accent');g.lineWidth=2;g.beginPath();for(let k=0;k<kmax;k++){const X=k/kmax*c.width,Y=c.height-14-S[k]/m*(c.height-30);k?g.lineTo(X,Y):g.moveTo(X,Y)}g.stroke();
+ g.fillStyle=css('--muted');g.font='22px JetBrains Mono, monospace';for(let f=0;f<=fmax;f+=fmax/4)g.fillText(f+'',f/fmax*c.width+(f?-40:4),c.height-18<20?20:24)}
+function cmap(v){const c0=css('--sunk'),c1=css('--accent'),c2=css('--fg');const h=s=>{s=s.replace('#','');return[0,2,4].map(i=>parseInt(s.slice(i,i+2),16))};const a=h(c0),b=h(c1),d=h(c2);return v<.7?a.map((x,i)=>x+(b[i]-x)*v/.7):b.map((x,i)=>x+(d[i]-x)*(v-.7)/.3)}
+function drawSg(id,y,nfft,hop,fmax,sr=SR){const[c,g]=cv(id);const F=stft(y,nfft,hop,sr);if(!F.length){clear(g,c);return}const kmax=Math.min(nfft/2,Math.ceil(fmax/(sr/nfft)));let m=1e-12;F.forEach(f=>{for(let k=0;k<kmax;k++)m=Math.max(m,f[k])});
+ const im=g.createImageData(F.length,kmax);const lut=[];for(let i=0;i<=255;i++)lut.push(cmap(i/255));
+ F.forEach((f,x)=>{for(let k=0;k<kmax;k++){const db=20*Math.log10(f[k]/m+1e-12),v=Math.max(0,Math.min(1,(db+60)/60)),col=lut[Math.round(v*255)],o=((kmax-1-k)*F.length+x)*4;im.data[o]=col[0];im.data[o+1]=col[1];im.data[o+2]=col[2];im.data[o+3]=255}});
+ const tmp=document.createElement('canvas');tmp.width=F.length;tmp.height=kmax;tmp.getContext('2d').putImageData(im,0,0);g.imageSmoothingEnabled=true;g.drawImage(tmp,0,0,c.width,c.height);
+ g.fillStyle=css('--fg');g.font='22px JetBrains Mono, monospace';g.fillText(fmax+' Hz',8,26);g.fillText('0',8,c.height-10)}
+function seg(id,opts,val,cb,fmt=v=>v){const el=$(id);el.innerHTML=opts.map(o=>`<button data-v="${o}">${fmt(o)}</button>`).join('');const set=v=>{el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v==String(v)));cb(v)};el.addEventListener('click',e=>{const b=e.target.closest('button');if(b)set(isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v)});set(val);return set}
+
+
+/* ===================== W14–15 ===================== */
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+function segSet(id,v){$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v==String(v)))}
+function copyText(t,btn){const done=()=>{const o=btn.textContent;btn.textContent='已複製';setTimeout(()=>btn.textContent=o,1200)};
+ try{navigator.clipboard.writeText(t).then(done,fallback)}catch(e){fallback()}
+ function fallback(){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){}ta.remove()}}
+function download(name,text,type='text/plain'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+const csvCell=v=>{v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+function parseCSV(t){const rows=[];let row=[],cur='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}else if(c==='"')q=true;else if(c===','){row.push(cur);cur=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(cur);cur='';if(row.some(x=>x!==''))rows.push(row);row=[]}else cur+=c}row.push(cur);if(row.some(x=>x!==''))rows.push(row);return rows}
+const ids=s=>String(s||'').split(/[;,\s、]+/).map(x=>x.trim()).filter(Boolean);
+const f1=v=>(Math.round(v*10)/10).toString();
+
+/* ---------- shared state ---------- */
+const EX={name:'空教室雷達',who:'要找地方自習的大學生',pain:'下課想找空教室，只能一間一間開門看',how:'一個即時顯示教室使用狀態的網頁',gain:'30 秒內找到現在能用的空教室',demo:'打開網頁，看到校園教室地圖\n綠色是空教室，紅色是使用中\n點一間教室，看下一堂課幾點開始\n收藏常去的教室，下次一鍵查',metric:'從打開到找到空教室的時間少於 30 秒'};
+const SEGN=['Hook','Context','Process','Result','Close'],SEGZ={Hook:'開場鉤子',Context:'情境',Process:'過程',Result:'結果',Close:'收尾'};
+const SPLIT={30:[3,5,12,6,4],20:[2,4,7,4,3],15:[2,3,5,3,2]};
+const VOICE0=['下課想自習，空教室在哪裡？','一間一間開門找，常常十分鐘還找不到。','打開空教室雷達，綠色就是現在沒人用。點一間教室，馬上知道下一堂課幾點開始。','從打開到找到，不用三十秒。','空教室雷達，現在就試試看。'];
+let TOTAL=30;const ST={segs:SEGN.map((n,i)=>({name:n,dur:SPLIT[30][i],voice:VOICE0[i],meas:null})),shots:[],assets:[]};
+const SHOT_DEF={Hook:[{visual:'大標題問句，背景是模糊的走廊照片',text:'空教室在哪？',assets:'IMG001;MOT001',transition:'cut'}],
+ Context:[{visual:'一排關著的門，計時數字跳到 10 分鐘',text:'平均找 10 分鐘',assets:'IMG002;MOT002',transition:'cut'}],
+ Process:[{visual:'App 校園地圖：綠色空著、紅色使用中',text:'綠色＝現在空著',assets:'IMG003',transition:'slide'},{visual:'點開教室卡片，顯示今天的課表',text:'點一下看下一堂課',assets:'IMG004',transition:'cut'}],
+ Result:[{visual:'數字跳動到 28 秒，打勾',text:'28 秒找到',assets:'MOT003',transition:'cut'}],
+ Close:[{visual:'App 名稱、網址、AI 協助製作揭露',text:'空教室雷達',assets:'MOT004;FONT001',transition:'fade'}]};
+function shotsFromBudget(){let t=0,n=1;const out=[];ST.segs.forEach(s=>{const defs=SHOT_DEF[s.name],parts=defs.length>1?s.voice.split(/(?<=。)/).filter(x=>x.trim()):[s.voice];
+  defs.forEach((d,j)=>{const len=s.dur/defs.length,st=t+len*j;out.push({id:'S'+String(n++).padStart(2,'0'),start:+f1(st),end:+f1(st+len),visual:d.visual,voice:(defs.length>1?(parts[j]||''):s.voice).trim(),text:d.text,audio:'VOC001;BGM001',assets:d.assets,transition:d.transition,notes:s.name})});t+=s.dur});ST.shots=out}
+const ASSET0=[['IMG001','IMG001_hallway_blur_v1.jpg','image','作者自行拍攝（校園走廊，無可辨識人臉）','本人拍攝，可公開','Original','','模糊、Cover+Crop 成 720×1280','S01',''],
+ ['IMG002','IMG002_closed_doors_v2.png','image','AI 生成：圖像生成服務','服務條款允許課堂與公開使用（條款截圖：metadata/IMG002_terms.png）','AI-generated','某圖像生成服務, 2026-12-01, seed 未提供','調色、裁切','S02','提示詞在 AI_USAGE.md'],
+ ['IMG003','IMG003_app_map_v1.png','image','本組作品畫面截圖','本組作品','Original','','加圓角與陰影','S03',''],
+ ['MOT001','MOT001_hook_title_v1.mp4','motion','HyperFrames 合成（AI agent 撰寫 HTML）','本組自製','AI-assisted','Claude Code + HyperFrames 0.9.45, 2026-12-03','人工改字、調整節奏','S01','提示在 PROMPTS/S01.md'],
+ ['MOT002','MOT002_wait_counter_v1.mp4','motion','HyperFrames 合成（AI agent 撰寫 HTML）','本組自製','AI-assisted','Claude Code + HyperFrames 0.9.45, 2026-12-03','人工改數字','S02',''],
+ ['MOT003','MOT003_result_28s_v1.mp4','motion','HyperFrames 合成（本頁版型產生）','本組自製','Original','','','S05',''],
+ ['MOT004','final_final.mp4','motion','HyperFrames 合成','本組自製','AI-assisted','','','S06','檔名不符規則'],
+ ['VOC001','VOC001_narration_v1.wav','voice','TTS：edge-tts zh-TW-HsiaoChenNeural','服務條款（記錄於 AI_USAGE.md）','AI-generated','edge-tts, 2026-12-02','剪掉停頓、平均 −18 dBFS','S01–S06',''],
+ ['BGM001','BGM001_calm_loop_v1.mp3','music','免版稅音樂庫（網址記錄在 metadata/）','','Original','','Loop、−18 dB、Ducking','S01–S06','授權欄還沒填'],
+ ['SFX001','SFX001_click_v1.wav','sfx','作者錄製','本人錄製','Original','','','S04','分鏡沒用到'],
+ ['FONT001','FONT001_noto_sans_tc_v1.otf','font','Google Noto Fonts','SIL OFL 1.1','Original','','','S06','']];
+const AF=['id','filename','type','source','license_or_consent','generated','tool_and_date','edits','intended_use','notes'];
+const resetAssets=()=>{ST.assets=ASSET0.map(r=>Object.fromEntries(AF.map((k,i)=>[k,r[i]])))};
+const listeners=[];const onChange=f=>listeners.push(f);const changed=()=>listeners.forEach(f=>{try{f()}catch(e){console.error(e)}});
+
+/* ===== 1 PRD → brief ===== */
+const PF=['pName','pWho','pPain','pHow','pGain','pDemo','pMetric'],PK=['name','who','pain','how','gain','demo','metric'];
+function prdFill(o){PF.forEach((f,i)=>$('#'+f).value=o[PK[i]]||'');prdUpd()}
+function prdUpd(){const v=Object.fromEntries(PK.map((k,i)=>[k,$('#'+PF[i]).value.trim()])),steps=v.demo.split('\n').map(s=>s.trim()).filter(Boolean),core=v.gain||'（還沒填：得到什麼結果）';
+ $('#pMap').innerHTML=[['一句話定位',`給${v.who||'〈誰〉'}，用${v.how||'〈方式〉'}，${v.gain||'〈結果〉'}`,'Core Message'],['痛點',v.pain||'〈問題〉','Hook／Context'],['Demo 流程',steps.length?steps.map((s,i)=>`${i+1}. ${s}`).join('<br>'):'〈3–5 步〉','Process 鏡頭'],['成功指標',v.metric||'〈指標〉','Result'],['授權與 AI','ASSET_LOG.csv、AI_USAGE.md','片尾揭露']].map(([a,b,c])=>`<div class="mrow"><div><small>PRD・${a}</small><span>${b.includes('<br>')?b:esc(b)}</span></div><i>→</i><b>${c}</b></div>`).join('');
+ const segs=ST.segs;$('#pOut').textContent=`# Video Brief：${v.name||'〈專案名稱〉'}專題短影音\n\n## 1. Core Message\n${core}\n\n## 2. 觀眾與用途\n- 觀眾：期末報告現場、同學\n- 看完希望觀眾：記住「${core}」，並願意試用\n\n## 3. 輸出規格\n- 長度 ${TOTAL} 秒、9:16、720 × 1280、30 fps、MP4 + H.264 + AAC\n- 字幕燒錄，繁體中文，放在安全區內\n\n## 4. 時間預算\n| 段落 | 時間 | 內容 | 旁白 |\n|---|---|---|---|\n${(()=>{let t=0;return segs.map((s,i)=>{const r=`| ${s.name} | ${f1(t)}–${f1(t+s.dur)} s | ${i===0?(v.pain||''):i===1?(v.pain||''):i===2?steps.join('、'):i===3?(v.metric||''):(v.name||'')} | ${s.voice} |`;t+=s.dur;return r}).join('\n')})()}\n\n## 5. 動態圖像（HyperFrames）\n- 開場標題、等待時間數字、結果數字跳動、結尾名稱卡\n\n## 6. 備援\n- AI 動態圖像失敗 → 靜態圖＋Ken Burns\n- TTS 不能用 → 自己錄旁白`;
+ const w=[];if(core.length>24)w.push(`Core Message 有 ${core.length} 個字，可能太長：短影音觀眾只會記住一句短的。`);if(steps.length>5)w.push(`Demo 流程有 ${steps.length} 步，30 秒內講不完，挑最重要的 3 步。`);if(steps.length&&steps.length<2)w.push('Demo 流程只有 1 步，觀眾看不出怎麼用。');
+ $('#pWarn').textContent=w.join(' ')||'把 Brief 存成 VIDEO_BRIEF.md，下一步排時間預算。'}
+PF.forEach(f=>$('#'+f).addEventListener('input',prdUpd));$('#pEx').onclick=()=>prdFill(EX);$('#pClr').onclick=()=>prdFill({});$('#pCopy').onclick=()=>copyText($('#pOut').textContent,$('#pCopy'));
+
+/* ===== 2 time budget ===== */
+const CPS=4.5;const SS='speechSynthesis' in window?window.speechSynthesis:null;let swRun=null;
+const cjkLen=s=>(s.match(/[㐀-鿿]/g)||[]).length+(s.match(/[A-Za-z0-9]+/g)||[]).length*1.5;
+function budUpd(rebuild=true){let t=0;const sum=ST.segs.reduce((a,s)=>a+s.dur,0);
+ $('#bTb').innerHTML='<tr><th>段落</th><th>秒數</th><th>時間</th><th>旁白</th><th>字數估計</th><th>實際</th><th></th></tr>'+ST.segs.map((s,i)=>{const st=t;t+=s.dur;const est=cjkLen(s.voice)/CPS,m=s.meas,over=(m??est)>s.dur+0.05;
+  return`<tr${over?' class="bad"':''}><td><b>${s.name}</b><br><small class="muted">${SEGZ[s.name]}</small></td><td><input type="number" min="0.5" max="30" step="0.5" value="${s.dur}" data-dur="${i}" style="width:4.5em"></td><td class="num">${f1(st)}–${f1(t)} s</td><td><input type="text" value="${esc(s.voice)}" data-voice="${i}"></td><td class="num">約 ${est.toFixed(1)} s</td><td class="num">${m!=null?m.toFixed(1)+' s':'—'}</td><td style="white-space:nowrap"><button data-tts="${i}"${SS?'':' disabled'}>TTS 念一次</button> <button data-sw="${i}">${swRun&&swRun.i===i?'■ 停':'我自己念'}</button></td></tr>`}).join('');
+ const bar=$('#bBar');t=0;bar.innerHTML=ST.segs.map(s=>{const m=s.meas??cjkLen(s.voice)/CPS,w=s.dur/Math.max(sum,TOTAL)*100,f=Math.min(1,m/s.dur)*100,over=m>s.dur+0.05;const h=`<div class="bseg${over?' over':''}" style="width:${w}%"><i style="width:${f}%"></i><span>${s.name} ${s.dur}s</span></div>`;t+=s.dur;return h}).join('')+(sum<TOTAL?`<div class="bseg empty" style="width:${(TOTAL-sum)/TOTAL*100}%"><span>空 ${f1(TOTAL-sum)}s</span></div>`:'');
+ const overs=ST.segs.filter(s=>(s.meas??cjkLen(s.voice)/CPS)>s.dur+0.05).map(s=>s.name);
+ $('#bNote').innerHTML=(sum>TOTAL?`<span class="warn">五段加起來 ${f1(sum)} 秒，超過目標 ${TOTAL} 秒：先改稿或刪內容。</span> `:sum<TOTAL?`五段加起來 ${f1(sum)} 秒，還有 ${f1(TOTAL-sum)} 秒空著。 `:`五段剛好 ${TOTAL} 秒。 `)+(overs.length?`<span class="warn">旁白可能超時：${overs.join('、')}。</span>`:'旁白都在時間內。')+` <span class="muted">字數估計用每秒 ${CPS} 字粗估（英文詞算 1.5 字），只是參考，要以實際念的秒數為準。</span>`;
+ if(rebuild){shotsFromBudget();changed()}}
+$('#bTb').addEventListener('change',e=>{const d=e.target.dataset;if(d.dur!=null){ST.segs[+d.dur].dur=Math.max(.5,+e.target.value||1);budUpd()}if(d.voice!=null){ST.segs[+d.voice].voice=e.target.value;ST.segs[+d.voice].meas=null;budUpd();prdUpd()}});
+$('#bTb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.tts!=null&&SS){const i=+b.dataset.tts,u=new SpeechSynthesisUtterance(ST.segs[i].voice);u.lang='zh-TW';const zh=SS.getVoices().find(v=>/zh[-_]TW/i.test(v.lang))||SS.getVoices().find(v=>/^zh/i.test(v.lang));if(zh)u.voice=zh;let t0=0;u.onstart=()=>{t0=performance.now();b.textContent='念中…'};u.onend=()=>{ST.segs[i].meas=(performance.now()-t0)/1000;budUpd(false)};u.onerror=()=>{b.textContent='TTS 念一次'};SS.cancel();SS.speak(u)}
+ if(b.dataset.sw!=null){const i=+b.dataset.sw;if(swRun&&swRun.i===i){ST.segs[i].meas=(performance.now()-swRun.t0)/1000;swRun=null;budUpd(false)}else{swRun={i,t0:performance.now()};budUpd(false)}}});
+seg('#bTotal',[15,20,30],30,v=>{TOTAL=v;SPLIT[v].forEach((d,i)=>{ST.segs[i].dur=d;ST.segs[i].meas=null});budUpd();prdUpd()},v=>v+' 秒');
+
+/* ===== 3 storyboard ===== */
+const SF=['id','start','end','visual','voice','text','audio','assets','transition','notes'],SH={id:'Shot ID',start:'Start',end:'End',visual:'Visual',voice:'Voice',text:'Text',audio:'Audio',assets:'Asset ID',transition:'Transition',notes:'Notes'};
+function storyIssues(){const s=[...ST.shots].sort((a,b)=>a.start-b.start),iss=[];const seen=new Set;
+ ST.shots.forEach(x=>{if(seen.has(x.id))iss.push(['err',`Shot ID ${x.id} 重複`]);seen.add(x.id);if(!(x.end>x.start))iss.push(['err',`${x.id}：End 要大於 Start`]);if(x.end>TOTAL+.01)iss.push(['err',`${x.id} 結束在 ${x.end} 秒，超過目標 ${TOTAL} 秒`]);if(!ids(x.assets).length)iss.push(['warn',`${x.id} 沒有指定素材（Asset ID）`]);if(!x.visual)iss.push(['warn',`${x.id} 沒寫畫面`])});
+ for(let i=1;i<s.length;i++){const g=s[i].start-s[i-1].end;if(g>.01)iss.push(['warn',`${s[i-1].id} 和 ${s[i].id} 之間空了 ${f1(g)} 秒`]);if(g<-.01)iss.push(['warn',`${s[i-1].id} 和 ${s[i].id} 重疊 ${f1(-g)} 秒（若是刻意疊化可以忽略）`])}
+ if(s.length&&s[0].start>.01)iss.push(['warn',`開頭 0–${s[0].start} 秒沒有鏡頭`]);return iss}
+function lane(el,rows,head){const max=TOTAL;el.innerHTML=rows.map(([name,items])=>`<div class="lane"><span>${name}</span><div>${items.map(([a,b,lbl,cls])=>`<i class="${cls||''}" style="left:${a/max*100}%;width:${Math.max(.4,(b-a)/max*100)}%" title="${esc(lbl)}">${esc(lbl)}</i>`).join('')}</div></div>`).join('')+(head!=null?`<div class="head" style="left:calc(4.5em + (100% - 4.5em) * ${head/max})"></div>`:'')+`<div class="ticks">${Array.from({length:Math.floor(max/5)+1},(_,k)=>`<b style="left:calc(4.5em + (100% - 4.5em) * ${k*5/max})">${k*5}s</b>`).join('')}</div>`}
+function storyUpd(){$('#sTb').innerHTML='<tr>'+SF.map(k=>`<th>${SH[k]}</th>`).join('')+'<th></th></tr>'+ST.shots.map((s,i)=>'<tr>'+SF.map(k=>`<td><input type="${k==='start'||k==='end'?'number':'text'}" ${k==='start'||k==='end'?'step="0.5" style="width:4.2em"':''} value="${esc(s[k])}" data-r="${i}" data-k="${k}"></td>`).join('')+`<td><button class="ghost" data-del="${i}" title="刪除">✕</button></td></tr>`).join('');
+ lane($('#sLane'),[['Shot',ST.shots.map(s=>[s.start,s.end,s.id+' '+s.text,''])]]);const iss=storyIssues();$('#sIssues').innerHTML=iss.map(([c,m])=>`<li class="${c==='err'?'warn':'muted'}">${c==='err'?'ERROR':'WARNING'}：${esc(m)}</li>`).join('')||'<li>分鏡時間連續、沒有重疊，每個鏡頭都有素材。</li>'}
+const storyCSV=()=>[SF.map(k=>k==='id'?'shot_id':k==='assets'?'asset_ids':k).join(','),...ST.shots.map(s=>SF.map(k=>csvCell(s[k])).join(','))].join('\n')+'\n';
+$('#sTb').addEventListener('change',e=>{const d=e.target.dataset;if(d.k){const v=e.target.value;ST.shots[+d.r][d.k]=d.k==='start'||d.k==='end'?+v:v;changed()}});
+$('#sTb').addEventListener('click',e=>{const b=e.target.closest('button[data-del]');if(b){ST.shots.splice(+b.dataset.del,1);changed()}});
+$('#sAdd').onclick=()=>{const last=ST.shots[ST.shots.length-1],st=last?last.end:0;ST.shots.push({id:'S'+String(ST.shots.length+1).padStart(2,'0'),start:st,end:Math.min(TOTAL,st+2),visual:'',voice:'',text:'',audio:'',assets:'',transition:'cut',notes:''});changed()};
+$('#sFromBudget').onclick=()=>{shotsFromBudget();changed()};$('#sCsv').onclick=()=>copyText(storyCSV(),$('#sCsv'));
+$('#sPaste').onclick=()=>{const box=$('#sPasteBox');if(box.hidden){box.hidden=false;box.focus();return}const rows=parseCSV(box.value);if(rows.length<2){box.hidden=true;return}const h=rows[0].map(x=>x.trim().toLowerCase()),col=n=>h.indexOf(n);
+ ST.shots=rows.slice(1).map(r=>({id:r[col('shot_id')]||r[0],start:+(r[col('start')]||0),end:+(r[col('end')]||0),visual:r[col('visual')]||'',voice:r[col('voice')]||'',text:r[col('text')]||'',audio:r[col('audio')]||'',assets:r[col('asset_ids')]||r[col('asset_id')]||r[col('asset')]||'',transition:r[col('transition')]||'',notes:r[col('notes')]||''}));box.hidden=true;box.value='';changed()};
+onChange(storyUpd);
+
+/* ===== 4 9:16 safe area, cover/contain ===== */
+let aSrc='land',aMode='cover',aImg=null;const SAFE={t:160,b:320,l:64,r:64};
+function sampleImg(kind){const[w,h]={land:[1920,1080],port:[1080,1350],sq:[1080,1080]}[kind];const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+ const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#1e3a5f');gr.addColorStop(1,'#0f766e');g.fillStyle=gr;g.fillRect(0,0,w,h);
+ g.fillStyle='rgba(255,255,255,.08)';for(let x=0;x<w;x+=120)g.fillRect(x,0,2,h);for(let y=0;y<h;y+=120)g.fillRect(0,y,w,2);
+ const rooms=[[.12,.2,'A101',1],[.36,.2,'A102',0],[.6,.2,'A103',1],[.12,.55,'B201',0],[.36,.55,'B202',1],[.6,.55,'B203',1]];rooms.forEach(([x,y,n,f])=>{g.fillStyle=f?'#22c55e':'#ef4444';g.fillRect(x*w,y*h,.2*w,.25*h);g.fillStyle='#fff';g.font=`900 ${Math.round(h*.07)}px "Noto Sans TC",sans-serif`;g.fillText(n,x*w+.03*w,y*h+.15*h)});
+ g.fillStyle='#fde047';g.font=`900 ${Math.round(h*.06)}px "Noto Sans TC",sans-serif`;g.fillText('← 邊緣的重要資訊',.82*w-g.measureText('← 邊緣的重要資訊').width*.0,.9*h);g.fillText('邊緣資訊 →',.02*w,.1*h);return c}
+function safeUpd(){const src=aImg||sampleImg(aSrc),W=720,H=1280,sw=src.width,sh=src.height,sc=aMode==='cover'?Math.max(W/sw,H/sh):Math.min(W/sw,H/sh),dw=sw*sc,dh=sh*sc,dx=(W-dw)/2,dy=(H-dh)/2;
+ const[c,g]=cv('#aCv'),k=c.width/W;g.setTransform(k,0,0,k,0,0);g.fillStyle='#000';g.fillRect(0,0,W,H);g.drawImage(src,dx,dy,dw,dh);
+ const pos=+$('#aPos').value,sub=$('#aSub').value;$('#aPosV').textContent=pos+' px';g.font='900 44px "Noto Sans TC",sans-serif';const lines=[];let cur='';for(const ch of sub){if(g.measureText(cur+ch).width>W-2*SAFE.l-40){lines.push(cur);cur=ch}else cur+=ch}if(cur)lines.push(cur);
+ const lh=58,boxH=lines.length*lh+24,by=H-pos-boxH;g.fillStyle='rgba(0,0,0,.6)';g.fillRect(SAFE.l,by,W-SAFE.l-SAFE.r,boxH);g.fillStyle='#fff';g.textAlign='center';lines.forEach((l,i)=>g.fillText(l,W/2,by+12+lh*(i+1)-14));g.textAlign='left';
+ if($('#aZone').checked){g.fillStyle='rgba(255,107,94,.22)';g.fillRect(0,0,W,SAFE.t);g.fillRect(0,H-SAFE.b,W,SAFE.b);g.fillRect(0,SAFE.t,SAFE.l,H-SAFE.t-SAFE.b);g.fillRect(W-SAFE.r,SAFE.t,SAFE.r,H-SAFE.t-SAFE.b);g.strokeStyle='#5fc48a';g.setLineDash([16,10]);g.lineWidth=4;g.strokeRect(SAFE.l,SAFE.t,W-SAFE.l-SAFE.r,H-SAFE.t-SAFE.b);g.setLineDash([])}
+ if($('#aUi').checked){g.fillStyle='rgba(255,255,255,.92)';g.font='500 30px "Noto Sans TC",sans-serif';g.fillText('@your_team',36,H-230);g.fillStyle='rgba(255,255,255,.8)';g.font='500 26px "Noto Sans TC",sans-serif';g.fillText('專題介紹 #多媒體系統 …更多',36,H-186);
+  ['♥','💬','↗'].forEach((s,i)=>{g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.arc(W-60,H-520+i*120,34,0,7);g.fill();g.fillStyle='#111';g.font='36px sans-serif';g.textAlign='center';g.fillText(s,W-60,H-507+i*120);g.textAlign='left'});
+  g.fillStyle='rgba(255,255,255,.9)';g.font='500 30px "Noto Sans TC",sans-serif';g.fillText('追蹤中　｜　推薦',W/2-120,90)}
+ g.setTransform(1,0,0,1,0,0);
+ const crop=aMode==='cover'?(1-(W*H)/(dw*dh))*100:0,pad=aMode==='contain'?(1-(dw*dh)/(W*H))*100:0;$('#aScale').textContent=sc.toFixed(3);$('#aLossK').textContent=aMode==='cover'?'被裁掉的畫面':'留邊（黑邊）面積';$('#aLoss').textContent=(aMode==='cover'?crop:pad).toFixed(0)+'%';
+ $('#aCode').textContent=aMode==='cover'?`scale = max(720/${sw}, 1280/${sh}) = ${sc.toFixed(3)}\n縮放後 ${Math.round(dw)}×${Math.round(dh)}，置中裁成 720×1280\n# PIL：ImageOps.exif_transpose → resize → crop`:`scale = min(720/${sw}, 1280/${sh}) = ${sc.toFixed(3)}\n縮放後 ${Math.round(dw)}×${Math.round(dh)}，補邊成 720×1280\nffmpeg -i in.png -vf "scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2" out.png`;
+ const w=[];if(by<SAFE.t)w.push('字幕跑到上方介面區了。');if(by+boxH>H-SAFE.b)w.push(`字幕底部離畫面底只有 ${Math.round(H-by-boxH)} px，會被帳號名稱和說明文字蓋住（建議至少 ${SAFE.b} px）。`);if(lines.length>2)w.push(`字幕有 ${lines.length} 行，太長了，拆成兩句。`);if(aMode==='cover'&&crop>40)w.push(`Cover 裁掉了 ${crop.toFixed(0)}% 的畫面：左右邊緣的重要資訊會不見。`);if(aMode==='contain'&&pad>40)w.push(`Contain 留了 ${pad.toFixed(0)}% 的黑邊：畫面主體變很小。`);
+ $('#aWarn').innerHTML=w.map(x=>`<li class="warn">${esc(x)}</li>`).join('')||'<li>字幕在安全區內。</li>'}
+seg('#aSrc',['land','port','sq'],'land',v=>{aSrc=v;aImg=null;safeUpd()},v=>({land:'橫式 1920×1080',port:'直式 1080×1350',sq:'正方形'})[v]);seg('#aMode',['cover','contain'],'cover',v=>{aMode=v;safeUpd()},v=>v==='cover'?'Cover＋Crop（max）':'Contain＋Pad（min）');
+['#aUi','#aZone','#aSub','#aPos'].forEach(s=>$(s).addEventListener('input',safeUpd));
+function loadImg(f){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{aImg=im;safeUpd()};im.src=r.result};r.readAsDataURL(f)}
+$('#aFile').addEventListener('change',e=>{if(e.target.files[0])loadImg(e.target.files[0])});const ad=$('#aDrop');ad.addEventListener('dragover',e=>{e.preventDefault();ad.classList.add('over')});ad.addEventListener('dragleave',()=>ad.classList.remove('over'));ad.addEventListener('drop',e=>{e.preventDefault();ad.classList.remove('over');if(e.dataTransfer.files[0])loadImg(e.dataTransfer.files[0])});
+
+/* ===== 5 asset log + preflight ===== */
+const TYPES=['image','video','motion','voice','music','sfx','font','subtitle'],GEN=['Original','AI-assisted','AI-generated','Human-edited'],NAME_RE=/^([A-Z]+\d{3})_[a-z0-9_]+_v\d+\.[a-z0-9]+$/;
+const FOLDER={image:'image/',video:'source/video/',motion:'motion/',voice:'audio/',music:'audio/',sfx:'audio/',font:'metadata/fonts/',subtitle:'subtitle/'};
+function usedIds(){const m=new Map;ST.shots.forEach(s=>[...ids(s.assets),...ids(s.audio)].forEach(id=>{if(!m.has(id))m.set(id,[]);m.get(id).push(s.id)}));return m}
+function preflight(){const out=[],seen=new Map,used=usedIds(),shotIds=new Set(ST.shots.map(s=>s.id));
+ ST.assets.forEach((a,i)=>{const L=a.id||`第 ${i+1} 列`;if(!a.id)out.push(['ERROR',`${L}：沒有 ID`]);else if(seen.has(a.id))out.push(['ERROR',`${a.id}：ID 重複（第 ${seen.get(a.id)+1} 列和第 ${i+1} 列）`]);else seen.set(a.id,i);
+  if(!a.filename)out.push(['ERROR',`${L}：沒有檔名`]);if(!a.source)out.push(['ERROR',`${L}：來源（source）空白，不能放上最終時間軸`]);if(!a.license_or_consent)out.push(['ERROR',`${L}：授權／同意（license_or_consent）空白`]);
+  if(a.filename&&!NAME_RE.test(a.filename))out.push(['WARNING',`${L}：檔名「${a.filename}」不符合 <asset_id>_<描述>_v<版本>.<副檔名>`]);else if(a.filename&&a.id&&!a.filename.startsWith(a.id+'_'))out.push(['WARNING',`${L}：檔名開頭和 ID 不一致`]);
+  if(!TYPES.includes(a.type))out.push(['WARNING',`${L}：未知的 type「${a.type}」`]);if(/AI/.test(a.generated)&&!a.tool_and_date)out.push(['WARNING',`${L}：${a.generated} 卻沒寫工具與日期（14.16）`]);
+  if(a.id&&!used.has(a.id))out.push(['WARNING',`${a.id}：素材紀錄裡有，但分鏡沒用到`]);
+  ids(String(a.intended_use).replace(/–/g,' ')).filter(x=>/^S\d+$/.test(x)).forEach(sid=>{if(!shotIds.has(sid))out.push(['WARNING',`${L}：intended_use 寫的 ${sid} 不在分鏡表裡`])})});
+ used.forEach((shots,id)=>{if(!seen.has(id))out.push(['ERROR',`分鏡 ${shots.join('、')} 用到 ${id}，但素材紀錄裡沒有（缺檔）`])});
+ const ok=ST.assets.filter(a=>a.id&&!out.some(([,m])=>m.startsWith(a.id+'：'))).map(a=>a.id);if(ok.length)out.push(['PASS',`${ok.join('、')} 檢查通過`]);return out}
+function assetsUpd(){$('#lTb').innerHTML='<tr>'+AF.map(k=>`<th>${k}</th>`).join('')+'<th></th></tr>'+ST.assets.map((a,i)=>'<tr>'+AF.map(k=>k==='type'||k==='generated'?`<td><select data-r="${i}" data-k="${k}">${(k==='type'?TYPES:GEN).concat((k==='type'?TYPES:GEN).includes(a[k])?[]:[a[k]]).map(o=>`<option${o===a[k]?' selected':''}>${esc(o)}</option>`).join('')}</select></td>`:`<td><input type="text" value="${esc(a[k])}" data-r="${i}" data-k="${k}"${k==='filename'?' style="min-width:15em"':''}></td>`).join('')+`<td><button class="ghost" data-del="${i}">✕</button></td></tr>`).join('');
+ const r=preflight(),n=t=>r.filter(x=>x[0]===t).length;$('#lSum').innerHTML=`<span class="warn">ERROR ${n('ERROR')}</span>　WARNING ${n('WARNING')}`;
+ $('#lOut').innerHTML=r.sort((a,b)=>['ERROR','WARNING','PASS'].indexOf(a[0])-['ERROR','WARNING','PASS'].indexOf(b[0])).map(([t,m])=>`<li class="pf-${t.toLowerCase()}"><b>${t}</b> ${esc(m)}</li>`).join('');
+ const by={};ST.assets.forEach(a=>{const f=FOLDER[a.type]||'other/';(by[f]=by[f]||[]).push(a.filename||'(沒有檔名)')});
+ $('#lTree').textContent='project/\n├─ source/            # 原始素材，不覆寫\n'+Object.keys(by).sort().map(f=>`├─ ${f}\n`+by[f].map(x=>`│   ├─ ${x}`).join('\n')).join('\n')+'\n├─ subtitle/subtitle.srt\n├─ storyboard/storyboard.csv\n├─ output/            # 這階段可以是空的\n├─ README.md\n├─ AI_USAGE.md\n├─ ASSET_LOG.csv\n└─ CONSENT_RECORD.md  # 有真人出現才需要'}
+const logCSV=()=>[AF.join(','),...ST.assets.map(a=>AF.map(k=>csvCell(a[k])).join(','))].join('\n')+'\n';
+$('#lTb').addEventListener('change',e=>{const d=e.target.dataset;if(d.k){ST.assets[+d.r][d.k]=e.target.value;changed()}});$('#lTb').addEventListener('click',e=>{const b=e.target.closest('button[data-del]');if(b){ST.assets.splice(+b.dataset.del,1);changed()}});
+$('#lAdd').onclick=()=>{ST.assets.push(Object.fromEntries(AF.map(k=>[k,k==='type'?'image':k==='generated'?'Original':''])));changed()};$('#lCsv').onclick=()=>copyText(logCSV(),$('#lCsv'));$('#lReset').onclick=()=>{resetAssets();changed()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-kick]');if(!b)return;const k=b.dataset.kick,f=id=>ST.assets.find(a=>a.id===id);
+ if(k==='dup'&&ST.assets[1])ST.assets[1].id=ST.assets[0].id;if(k==='blank'&&f('IMG003'))f('IMG003').source='';if(k==='name'&&f('IMG003'))f('IMG003').filename='final_final_v2.png';if(k==='drop'){const i=ST.assets.findIndex(a=>a.id==='MOT002');if(i>=0)ST.assets.splice(i,1)}changed()});
+onChange(assetsUpd);
+
+/* ===== 6 AI prompt ===== */
+const STEPS=['寫 Video Brief＋分鏡','組提示（規格、內容、限制）','AI 寫 HyperFrames HTML','npx hyperframes lint','preview 拖時間軸','你檢查：內容、時間、安全區、素材','render 成 MP4','ffprobe 驗收','寫進 AI_USAGE.md'];
+$('#aiSteps').innerHTML=STEPS.map((s,i)=>`<span class="${[0,1,5,8].includes(i)?'me':'ai'}"><b>${i+1}</b>${s}</span>`).join('<i>→</i>')+'<p class="cap" style="width:100%">橘色框是你要做的事，灰色是 AI 或工具做的事。</p>';
+const CHK=['畫面上的名稱、數字、步驟和 PRD、分鏡表一致','長度和分鏡表一致（ffprobe 看 duration）','字幕和重點文字在安全區內','沒有出現你沒提供的圖片、圖示、字型','每段文字停留夠久，手機上看得清楚','lint 0 error，snapshot 抽查 3 張','工具、日期、提示、修改寫進 AI_USAGE.md'];
+$('#iChk').innerHTML=CHK.map((c,i)=>`<label class="chk"><input type="checkbox">${c}</label>`).join('');
+function shotOpts(sel){const el=$(sel),v=el.value;el.innerHTML=ST.shots.map(s=>`<option value="${esc(s.id)}">${esc(s.id)}　${esc(s.start)}–${esc(s.end)} s　${esc(s.text||s.visual)}</option>`).join('');if(ST.shots.some(s=>s.id===v))el.value=v}
+let iLast='';function aiUpd(){shotOpts('#iShot');const s=ST.shots.find(x=>x.id===$('#iShot').value)||ST.shots[0];if(!s)return;
+ if(s.id!==iLast){iLast=s.id;$('#iAssets').value=ids(s.assets).map(id=>{const a=ST.assets.find(x=>x.id===id);return a?`${FOLDER[a.type]||''}${a.filename}`:`${id}（素材紀錄裡找不到）`}).join('、')}
+ const dur=f1(s.end-s.start),[bg,ac]=$('#iColor').value.split(/[／\/]/).map(x=>x.trim());
+ $('#iOut').textContent=`使用 /hyperframes 製作一段動態圖像，之後要放進我的專題短影音。\n\n【規格】\n- 畫面 720×1280（9:16），30 fps，長度 ${dur} 秒\n- 這是分鏡表的 ${s.id} 鏡頭，時間 ${s.start}–${s.end} 秒，之後會用 MoviePy/FFmpeg 和其他鏡頭接起來\n- 背景 ${bg||'#0f172a'}，主色 ${ac||'#22c55e'}，字型用我放在 assets/fonts/ 的 Noto Sans TC（用 @font-face 指向它），字要大，手機上看得清楚\n- 重要文字、字幕都要在安全區內：上 160px、下 320px、左右 64px 以內不放重要內容\n\n【內容】\n- 畫面：${s.visual||'（分鏡沒寫）'}\n- 畫面文字：${s.text||'（無）'}\n- 旁白（不用做聲音，只要對齊時間）：${s.voice||'（無）'}\n- 動作節奏：${$('#iPace').value}\n\n【限制】\n- 只用我提供的素材：${$('#iAssets').value||'（不使用外部素材）'}；不要自己下載圖片或字型\n- 動畫要可以被任意時間點 seek：使用一條 paused 的 GSAP timeline，不要用 Math.random、Date.now\n- 做完先執行 npx hyperframes lint，有錯誤就修到 0 error\n- 用 npx hyperframes snapshot 擷取 3 張畫面給我檢查，再 render 成 MP4（檔名 ${(ids(s.assets).find(x=>/^MOT/.test(x))||'MOT00X')}_${s.id.toLowerCase()}_v1.mp4）\n\n【交付】\n- index.html 與 assets/\n- 你用到的指令\n- 一段說明：哪些內容是你（AI）產生的，方便我寫進 AI_USAGE.md`}
+['#iShot','#iPace','#iColor','#iAssets'].forEach(s=>$(s).addEventListener('input',aiUpd));$('#iShot').addEventListener('change',aiUpd);$('#iCopy').onclick=()=>copyText($('#iOut').textContent,$('#iCopy'));onChange(aiUpd);
+
+/* ===== 7 mini HyperFrames composer ===== */
+let hTpl='title',hPlaying=null;const ease=p=>1-(1-p)*(1-p),clamp=p=>Math.max(0,Math.min(1,p));
+const TPL={title:'標題卡',stat:'數字跳動',steps:'三個步驟',caption:'字幕卡',cta:'結尾名稱卡'};
+function hModel(){const D=Math.max(1,+$('#hDur').value||5),t1=$('#hT1').value,t2=$('#hT2').value,steps=$('#hSteps').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,3),m=($('#hNum').value.match(/(\d+(?:\.\d+)?)(.*)/)||[0,'0','']),num=+m[1],unit=m[2].trim();
+ const el=[],an=[];const add=(id,html,css,t0,from)=>{el.push({id,html,css});an.push({id,t0,dur:.6,from})};
+ if(hTpl==='title'){add('t1',esc(t1),'top:430px;font-size:84px;font-weight:900;line-height:1.2',.2,{y:50});add('t2',esc(t2),'top:640px;font-size:40px;color:var(--ac)',.8,{y:30})}
+ if(hTpl==='stat'){add('t1',esc(t1),'top:380px;font-size:48px',.2,{y:30});add('num',`<span id="n">${num}</span><small>${esc(unit)}</small>`,'top:480px;font-size:200px;font-weight:900;color:var(--ac);line-height:1',.5,{scale:.8});an.push({id:'n',t0:.5,dur:Math.min(1.6,D*.4),count:num});add('t2',esc(t2),'top:760px;font-size:40px',1.4,{y:30})}
+ if(hTpl==='steps'){add('t1',esc(t1),'top:260px;font-size:60px;font-weight:900',.2,{y:30});steps.forEach((s,i)=>add('s'+i,`<b>${i+1}</b>${esc(s)}`,`top:${430+i*170}px;font-size:44px;text-align:left;left:100px;right:100px;display:flex;gap:24px;align-items:center`,.8+i*Math.max(.6,(D-2.4)/Math.max(1,steps.length)),{x:-60}))}
+ if(hTpl==='caption'){add('t1',esc(t1),'top:810px;font-size:50px;font-weight:900;background:rgba(0,0,0,.55);padding:18px 24px;border-radius:16px;left:84px;right:84px',.2,{y:20});if(t2)add('t2',esc(t2),'top:420px;font-size:64px;font-weight:900;color:var(--ac)',.6,{scale:.9})}
+ if(hTpl==='cta'){add('t1',esc(t1),'top:470px;font-size:96px;font-weight:900;color:var(--ac)',.2,{scale:.85});add('t2',esc(t2),'top:640px;font-size:44px',.8,{y:30});add('disc','本片部分動態圖像由 AI 協助製作','top:900px;font-size:26px;color:#9ca3af',1.2,{y:10})}
+ return{D,el,an}}
+function hRender(t){const M=hModel(),st=$('#hStage');if(st.dataset.sig!==JSON.stringify(M.el)){st.dataset.sig=JSON.stringify(M.el);st.innerHTML=`<div class="hfroot" id="hRoot">${M.el.map(e=>`<div class="hfel" id="hf-${e.id}" style="${e.css}">${e.html}</div>`).join('')}<div class="hfsafe"></div></div>`}
+ const root=$('#hRoot');M.an.forEach(a=>{const node=document.getElementById('hf-'+a.id)||document.getElementById(a.id==='n'?'n':'');if(!node)return;const p=ease(clamp((t-a.t0)/a.dur));
+  if(a.count!=null){node.textContent=Math.round(a.count*p);return}const f=a.from||{};node.style.opacity=p;node.style.transform=`translate(${(f.x||0)*(1-p)}px,${(f.y||0)*(1-p)}px) scale(${f.scale?f.scale+(1-f.scale)*p:1})`});
+ root.style.opacity=1-clamp((t-(M.D-.4))/.4);$('#hT').max=Math.round(M.D*30);$('#hTV').textContent=`第 ${Math.round(t*30)} 格（${t.toFixed(2)} s）／${M.D} s`;return M}
+function hExport(){const M=hModel(),cid='shot-'+(($('#hShot').value||'S00').toLowerCase()),D=M.D;
+ const tl=M.an.map(a=>{if(a.count!=null)return`    tl.from("#n", { textContent: 0, duration: ${a.dur.toFixed(2)}, ease: "power2.out", snap: { textContent: 1 } }, ${a.t0});`;const f=a.from||{},parts=[`opacity: 0`];if(f.x)parts.push(`x: ${f.x}`);if(f.y)parts.push(`y: ${f.y}`);if(f.scale)parts.push(`scale: ${f.scale}`);return`    tl.from("#${a.id}", { ${parts.join(', ')}, duration: ${a.dur}, ease: "power2.out" }, ${a.t0});`}).join('\n');
+ return`<!doctype html>\n<html lang="zh-Hant-TW">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=720, height=1280">\n<title>${esc($('#hT1').value)}</title>\n<!-- 正式 render 建議把 gsap.min.js 放到 assets/vendor/，改成本機路徑 -->\n<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"><\/script>\n<style>\n  /* 字型：從 Google Fonts 下載 Noto Sans TC（SIL OFL 1.1），放到 assets/fonts/，檔名改成 NotoSansTC.woff2（或改這裡的路徑） */\n  @font-face { font-family: "Noto Sans TC"; src: url("assets/fonts/NotoSansTC.woff2") format("woff2"); }\n  :root { --bg: #0f172a; --ac: #22c55e; }\n  * { margin: 0; padding: 0; box-sizing: border-box; }\n  html, body { width: 720px; height: 1280px; overflow: hidden; background: var(--bg); }\n  #root { position: relative; width: 720px; height: 1280px; color: #fff; font-family: "Noto Sans TC", sans-serif; font-weight: 500; }\n  .el { position: absolute; left: 64px; right: 64px; text-align: center; }\n  .el b { flex: none; width: 64px; height: 64px; border-radius: 50%; background: var(--ac); color: #0f172a; display: inline-flex; align-items: center; justify-content: center; }\n</style>\n</head>\n<body>\n  <div id="root" data-composition-id="${cid}" data-start="0" data-duration="${D}" data-width="720" data-height="1280">\n    <div id="scene" class="clip" data-start="0" data-duration="${D}" data-track-index="0">\n${M.el.map(e=>`      <div id="${e.id}" class="el" style="${e.css}">${e.html}</div>`).join('\n')}\n    </div>\n  </div>\n  <script>\n    // 一條 paused 的時間軸：HyperFrames 逐格 seek，不依賴實際播放時間\n    const tl = gsap.timeline({ paused: true });\n${tl}\n    tl.to("#scene", { opacity: 0, duration: 0.4 }, ${(D-.4).toFixed(2)});\n    window.__timelines = window.__timelines || {};\n    window.__timelines["${cid}"] = tl;\n  <\/script>\n</body>\n</html>\n`}
+function hUpd(){const M=hRender(+$('#hT').value/30);$('#hCode').textContent=hExport()}
+function hFromShot(){const s=ST.shots.find(x=>x.id===$('#hShot').value);if(!s)return;$('#hT1').value=s.text||'';$('#hT2').value=(s.voice||'').slice(0,22);$('#hDur').value=f1(s.end-s.start);
+ const n=/Hook/.test(s.notes)?'title':/Result/.test(s.notes)?'stat':/Close/.test(s.notes)?'cta':/Process/.test(s.notes)?'steps':'caption';hTpl=n;segSet('#hTpl',n);if(n==='steps'&&!$('#hSteps').value)$('#hSteps').value='打開網頁\n看綠色的教室\n點一下看課表';if(n==='stat'){$('#hT1').value='從打開到找到';$('#hT2').value=s.text||''}$('#hT').value=Math.round((+$('#hDur').value)*30*.7);hUpd()}
+seg('#hTpl',Object.keys(TPL),'title',v=>{hTpl=v;if(v==='steps'&&!$('#hSteps').value.trim())$('#hSteps').value=$('#pDemo').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,3).map(x=>x.replace(/[，,].*$/,'')).join('\n');hUpd()},v=>TPL[v]);['#hT1','#hT2','#hNum','#hSteps','#hDur','#hT'].forEach(s=>$(s).addEventListener('input',hUpd));$('#hShot').addEventListener('change',hFromShot);
+$('#hPlay').onclick=()=>{if(hPlaying){cancelAnimationFrame(hPlaying);hPlaying=null;$('#hPlay').textContent='▶ 播放';return}const D=hModel().D,t0=performance.now();$('#hPlay').textContent='■ 停止';const step=now=>{const t=(now-t0)/1000;if(t>D){hPlaying=null;$('#hPlay').textContent='▶ 播放';return}$('#hT').value=Math.round(t*30);hRender(t);hPlaying=requestAnimationFrame(step)};hPlaying=requestAnimationFrame(step)};
+$('#hDl').onclick=()=>download('index.html',hExport(),'text/html');
+onChange(()=>{const v=$('#hShot').value;shotOpts('#hShot');if(!v&&ST.shots.length){$('#hShot').value=(ST.shots.find(s=>/Result/.test(s.notes))||ST.shots[0]).id;hFromShot()}});
+/* determinism demo */
+let hRnd='rand';function rndDraw(id,f){const[c,g]=cv(id);g.fillStyle='#0f172a';g.fillRect(0,0,c.width,c.height);const r=hRnd==='seed'?rng(7):Math.random;for(let i=0;i<40;i++){const x=r()*150,y=(r()*150+f*2)%150;g.fillStyle=`hsl(${Math.floor(r()*360)},85%,60%)`;g.fillRect(x,y,6,10)}return g.getImageData(0,0,c.width,c.height).data}
+function rndUpd(){const f=+$('#hT').value,a=rndDraw('#hR1',f),b=rndDraw('#hR2',f);let d=0;for(let i=0;i<a.length;i+=4)if(a[i]!==b[i]||a[i+1]!==b[i+1])d++;const pct=d/(a.length/4)*100;
+ $('#hRndNote').innerHTML=`左右兩張都是「第 ${f} 格」各算一次：${pct>0?`<span class="warn">有 ${pct.toFixed(0)}% 的 Pixel 不一樣</span>。HyperFrames 可能分好幾次、甚至在不同機器上算同一格，畫面就會跳動。`:'<span class="acc">完全一樣</span>。用固定種子或時間軸決定位置，算幾次都一樣。'}`}
+seg('#hRnd',['rand','seed'],'rand',v=>{hRnd=v;rndUpd()},v=>v==='rand'?'Math.random()':'固定種子');$('#hT').addEventListener('input',rndUpd);
+
+/* ===== 8 timeline + Ken Burns + MoviePy ===== */
+let kEase='lin';const KE={lin:p=>p,io:p=>p<.5?2*p*p:1-2*(1-p)*(1-p)};
+function tlRows(){const sh=ST.shots,isM=id=>/^MOT/.test(id);return[['V1 鏡頭',sh.map(s=>[s.start,s.end,s.id,''])],['V2 動態',sh.filter(s=>ids(s.assets).some(isM)).map(s=>[s.start,s.end,ids(s.assets).find(isM),'mot'])],['A1 旁白',sh.filter(s=>s.voice).map(s=>[s.start+.15,Math.min(s.end,s.start+.15+cjkLen(s.voice)/CPS),s.voice.slice(0,10)+'…','voc'])],['A2 BGM',[[0,TOTAL,'BGM001（−18 dB，旁白時 ducking）','bgm']]],['S 字幕',sh.filter(s=>s.voice).map(s=>[s.start,s.end,s.voice.slice(0,8)+'…','sub'])]]}
+function tlUpd(){const h=+$('#tHead').value/10;$('#tHead').max=TOTAL*10;$('#tHeadV').textContent=h.toFixed(1)+' s';lane($('#tLane'),tlRows(),h);
+ const act=tlRows().map(([n,items])=>[n,items.filter(([a,b])=>h>=a&&h<b).map(x=>x[2])]).filter(x=>x[1].length);$('#tNow').textContent=`${h.toFixed(1)} 秒：`+act.map(([n,v])=>`${n}＝${v.join('、')}`).join('　');
+ const fpath=id=>{const a=ST.assets.find(x=>x.id===id);return a?(FOLDER[a.type]||'')+a.filename:null};
+ const vis=ST.shots.map(s=>{const im=ids(s.assets).find(id=>{const a=ST.assets.find(x=>x.id===id);return a&&a.type==='image'}),mo=ids(s.assets).find(id=>/^MOT/.test(id));return`    ("${s.id}", ${(+s.start).toFixed(1)}, ${(+s.end).toFixed(1)}, ${im?`"${fpath(im)||im}"`:'None'}, ${mo?`"${fpath(mo)||mo}"`:'None'}),`}).join('\n');
+ const S0=+$('#kS0').value/100,S1=+$('#kS1').value/100,KD=+$('#kD').value;
+ $('#tCode').textContent=`# MoviePy 2.x：沒有 moviepy.editor；set_* 改成 with_*，resize 改成 resized\nfrom moviepy import ImageClip, VideoFileClip, AudioFileClip, CompositeVideoClip, CompositeAudioClip, afx\n\nW, H, FPS, TOTAL = 720, 1280, 30, ${TOTAL}\n# (shot_id, start, end, 圖片, 動態圖像)：由 storyboard.csv 讀出來\nSHOTS = [\n${vis}\n]\n\ndef ken_burns(path, dur, s0=${S0.toFixed(2)}, s1=${S1.toFixed(2)}, k=${KD}):\n    # Scale = f(t)：${KD} 秒內從 ${Math.round(S0*100)}% 到 ${Math.round(S1*100)}%，之後停住\n    clip = ImageClip(path).with_duration(dur)          # 圖片已在 W14 統一成 720×1280\n    return clip.resized(lambda t: s0 + (s1 - s0) * min(t / k, 1)).with_position("center")\n\nlayers = []\nfor sid, start, end, img, motion in SHOTS:\n    dur = end - start\n    if img:\n        layers.append(ken_burns(img, dur).with_start(start))\n    if motion:   # HyperFrames render 出來的 MP4，疊在上層\n        layers.append(VideoFileClip(motion).with_start(start).with_duration(dur))\n\nvideo = CompositeVideoClip(layers, size=(W, H)).with_duration(TOTAL)\n\nvoice = AudioFileClip("${fpath('VOC001')||'audio/VOC001_narration_v1.wav'}")\nbgm = (AudioFileClip("${fpath('BGM001')||'audio/BGM001_calm_loop_v1.mp3'}")\n       .with_effects([afx.AudioLoop(duration=TOTAL), afx.MultiplyVolume(0.25)]))\nfinal = video.with_audio(CompositeAudioClip([bgm, voice]))\n\nfinal.write_videofile(\n    "output/final_v1.mp4", fps=FPS, codec="libx264", audio_codec="aac",\n    preset="medium", ffmpeg_params=["-crf", "23", "-pix_fmt", "yuv420p", "-movflags", "+faststart"])`;
+ $('#tPrev').textContent=`# Preview Mode（15.15）：先低成本看一次，定稿再輸出正式版\nffmpeg -i output/final_v1.mp4 -t 8 -vf scale=360:640 \\\n  -c:v libx264 -preset ultrafast -crf 28 -c:a aac output/preview.mp4`;
+ kDraw()}
+let kImg=null,kT0=performance.now(),kVis=false;
+function kDraw(){$('#kS0V').textContent=$('#kS0').value+'%';$('#kS1V').textContent=$('#kS1').value+'%';$('#kDV').textContent=$('#kD').value+' s';const[c,g]=cv('#kCv');clear(g,c);const S0=+$('#kS0').value,S1=+$('#kS1').value,D=+$('#kD').value,T=D+1,X=t=>40+t/T*(320-50),Y=s=>c.height-30-(s-98)/34*(c.height-50);
+ g.strokeStyle=css('--line');g.lineWidth=1;g.font='18px JetBrains Mono, monospace';g.fillStyle=css('--muted');[100,110,120,130].forEach(s=>{g.beginPath();g.moveTo(40,Y(s));g.lineTo(310,Y(s));g.stroke();g.fillText(s+'%',0,Y(s)+6)});g.fillText('t',300,c.height-6);
+ g.strokeStyle=css('--accent');g.lineWidth=3;g.beginPath();for(let i=0;i<=100;i++){const t=i/100*T,s=S0+(S1-S0)*KE[kEase](Math.min(t/D,1));i?g.lineTo(X(t),Y(s)):g.moveTo(X(t),Y(s))}g.stroke();
+ const now=((performance.now()-kT0)/1000)%T,s=(S0+(S1-S0)*KE[kEase](Math.min(now/D,1)))/100;g.fillStyle=css('--accent');g.beginPath();g.arc(X(now),Y(s*100),7,0,7);g.fill();
+ if(!kImg)kImg=sampleImg('port');const pw=150,ph=200,px=c.width-pw-60,py=10;g.save();g.beginPath();g.rect(px,py,pw,ph);g.clip();const iw=pw*s,ih=iw*kImg.height/kImg.width*1.0;g.drawImage(kImg,px+(pw-iw)/2,py+(ph-Math.max(ih,ph*s))/2,iw,Math.max(ih,ph*s));g.restore();g.strokeStyle=css('--fg');g.lineWidth=2;g.strokeRect(px,py,pw,ph);g.fillStyle=css('--muted');g.fillText(`Scale ${(s*100).toFixed(1)}%`,px,py+ph+22)}
+function kLoop(){requestAnimationFrame(kLoop);if(kVis)kDraw()}new IntersectionObserver(es=>es.forEach(e=>kVis=e.isIntersecting)).observe($('#kCv'));requestAnimationFrame(kLoop);
+seg('#kEase',['lin','io'],'lin',v=>{kEase=v;tlUpd()},v=>v==='lin'?'線性':'ease-in-out');['#kS0','#kS1','#kD','#tHead'].forEach(s=>$(s).addEventListener('input',tlUpd));$('#tCopy').onclick=()=>copyText($('#tCode').textContent,$('#tCopy'));onChange(tlUpd);
+
+/* ===== 9 SRT ===== */
+function toSrtTime(sec){let ms=Math.round(Math.max(0,sec)*1000);const h=Math.floor(ms/3600000);ms-=h*3600000;const m=Math.floor(ms/60000);ms-=m*60000;const s=Math.floor(ms/1000);ms-=s*1000;return`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')},${String(ms).padStart(3,'0')}`}
+function wrapCJK(t,mx){const parts=t.match(/[^，。、！？；：]+[，。、！？；：]*/g)||[t],lines=[];let cur='';parts.forEach(p=>{while(p.length>mx){if(cur){lines.push(cur);cur=''}lines.push(p.slice(0,mx));p=p.slice(mx)}if((cur+p).length>mx){lines.push(cur);cur=p}else cur+=p});if(cur)lines.push(cur);if(lines.length>1&&lines[lines.length-1].replace(/[，。、！？；：]/g,'').length<=2){const l=lines.pop();lines[lines.length-1]+=l}return lines.filter(Boolean)}
+let srtText='';function srtUpd(){const mx=+$('#rMax').value,off=+$('#rOff').value;$('#rMaxV').textContent=mx+' 字';$('#rOffV').textContent=(off>0?'+':'')+off.toFixed(2)+' s';const iss=[];let n=0;const out=[];
+ const sh=[...ST.shots].sort((a,b)=>a.start-b.start);sh.forEach((s,i)=>{const t=(s.voice||'').trim();if(!t){iss.push(['WARNING',`${s.id} 沒有旁白，略過`]);return}const a=+s.start+off,b=+s.end+off;if(!(b>a)){iss.push(['ERROR',`${s.id}：結束時間早於開始時間`]);return}
+  const nx=sh[i+1];if(nx&&nx.voice&&+nx.start<+s.end)iss.push(['WARNING',`${s.id} 和 ${nx.id} 的字幕時間重疊`]);const lines=wrapCJK(t,mx);
+  if(lines.length>2)iss.push(['WARNING',`${s.id} 字幕有 ${lines.length} 行（每行 ${mx} 字），太長：拆成兩個字幕或縮短旁白`]);if(b-a<lines.join('').length/8)iss.push(['WARNING',`${s.id} 字幕只停 ${(b-a).toFixed(1)} 秒，觀眾可能讀不完`]);
+  n++;out.push(`${n}\n${toSrtTime(a)} --> ${toSrtTime(b)}\n${lines.join('\n')}\n`)});
+ srtText=out.join('\n');$('#rOut').textContent=srtText||'（分鏡表沒有旁白）';$('#rIssues').innerHTML=(iss.length?iss:[['PASS','時間、長度、行數都正常']]).map(([k,m])=>`<li class="pf-${k.toLowerCase()}"><b>${k}</b> ${esc(m)}</li>`).join('');
+ $('#rCmd').textContent=`# 燒錄字幕（任何播放器都看得到，改字要重新編碼）\nffmpeg -i output/final_v1.mp4 \\\n  -vf "subtitles=subtitle/subtitle.srt:force_style='FontName=Noto Sans CJK TC,FontSize=14,MarginV=80'" \\\n  -c:v libx264 -crf 23 -c:a copy output/final_sub.mp4\n\n# 軟字幕（可開關，要看播放器支援）\nffmpeg -i output/final_v1.mp4 -i subtitle/subtitle.srt \\\n  -c copy -c:s mov_text output/final_softsub.mp4`}
+['#rMax','#rOff'].forEach(s=>$(s).addEventListener('input',srtUpd));$('#rCopy').onclick=()=>copyText(srtText,$('#rCopy'));$('#rDl').onclick=()=>download('subtitle.srt',srtText);onChange(srtUpd);
+
+/* ===== 10 QA ===== */
+const QEX={streams:[{index:0,codec_name:'h264',codec_type:'video',width:720,height:1280,pix_fmt:'yuv420p',r_frame_rate:'30/1',avg_frame_rate:'30/1'},{index:1,codec_name:'aac',codec_type:'audio',sample_rate:'44100',channels:2}],format:{format_name:'mov,mp4,m4a,3gp,3g2,mj2',duration:'31.233333',size:'4183552',bit_rate:'1071562'}};
+const frac=s=>{const[a,b]=String(s||'').split('/').map(Number);return b?a/b:a};
+function qaUpd(){let j;try{j=JSON.parse($('#qJson').value)}catch(e){$('#qOut').innerHTML=`<li class="pf-error"><b>ERROR</b> JSON 格式錯誤：${esc(e.message)}</li>`;return}const S=j.streams||[],F=j.format||{},v=S.find(s=>s.codec_type==='video'),a=S.find(s=>s.codec_type==='audio'),r=[],chk=(ok,msg,warn)=>r.push([ok?'PASS':warn?'WARNING':'ERROR',msg]);
+ chk((F.format_name||'').includes('mp4'),`Container：${F.format_name||'N/A'}`);chk(v&&v.codec_name==='h264',`Video Codec：${v?v.codec_name:'沒有影像串流'}（要 h264）`);chk(v&&v.width===720&&v.height===1280,`解析度：${v?v.width+'×'+v.height:'N/A'}（要 720×1280）`);
+ chk(v&&Math.abs(frac(v.avg_frame_rate)-30)<.05,`fps：${v?v.avg_frame_rate:'N/A'}（要 30）`);chk(v&&v.pix_fmt==='yuv420p',`Pixel Format：${v?v.pix_fmt:'N/A'}（yuv420p 相容性最好）`,true);chk(a&&a.codec_name==='aac',`Audio Codec：${a?a.codec_name:'沒有聲音串流'}（要 aac）`);
+ const d=+F.duration;chk(d>=15-.05&&d<=TOTAL+.1,`長度：${isFinite(d)?d.toFixed(2)+' s':'N/A'}（目標 ${TOTAL} 秒以內、至少 15 秒）`,d>TOTAL+.1&&d<TOTAL+2);
+ if(a)chk(['44100','48000'].includes(String(a.sample_rate)),`取樣率：${a.sample_rate} Hz`,true);
+ $('#qOut').innerHTML=r.map(([k,m])=>`<li class="pf-${k.toLowerCase()}"><b>${k}</b> ${esc(m)}</li>`).join('')+'<li class="muted">ffprobe 通過只代表規格對，還不代表可以交付：下面逐項看、聽、踹。</li>'}
+const QCHK=[['看','從頭到尾看一次，沒有黑畫面、跳格、比例變形'],['看','字幕和重點文字都在安全區，沒有方框字（缺字型）'],['想','先預測：哪一段最可能出問題？實際看那一段'],['踹','故意換一張橫式圖、刪一個素材、拉長一句字幕，程式會不會在編碼前報錯'],['聽','完整聽一次：旁白清楚、BGM 沒蓋過人聲、沒有爆音'],['聽','抽查開頭、中間、結尾三個時間點的聲畫同步'],['驗','換一台手機或電腦播放也正常'],['驗','ASSET_LOG.csv、AI_USAGE.md 和成品一致']];
+let qSaved={};try{qSaved=JSON.parse(localStorage.getItem('w1415-qa')||'{}')}catch(e){}
+$('#qChk').innerHTML=QCHK.map(([k,t],i)=>`<label class="chk"><input type="checkbox" data-q="${i}"${qSaved[i]?' checked':''}><b class="acc">${k}</b>　${t}</label>`).join('');
+$('#qChk').addEventListener('change',e=>{if(e.target.dataset.q==null)return;qSaved[e.target.dataset.q]=e.target.checked;try{localStorage.setItem('w1415-qa',JSON.stringify(qSaved))}catch(err){}});
+$('#qJson').value=JSON.stringify(QEX,null,2);$('#qJson').addEventListener('input',qaUpd);onChange(qaUpd);
+
+/* ===== 11 final presentation ===== */
+const FQ=[['為什麼影片選 9:16、720 × 1280？','用途（手機、社群）、在做素材前就決定、和 Cover／Pad 的取捨'],['這個鏡頭的素材從哪裡來？怎麼證明可以用？','打開 ASSET_LOG.csv 指出那一列：來源、授權或同意、AI 生成與否'],['哪些地方用了 AI？AI 做錯時你怎麼發現？','AI_USAGE.md、提示與版本、你檢查了什麼（數字、名稱、安全區）、改了什麼'],['動態圖像是怎麼做的？為什麼不能用 Math.random？','HyperFrames 逐格 seek、paused 時間軸、同一格算兩次要一樣'],['旁白為什麼剛好在時間內？','念出來或用 TTS 實測，超時先改稿，不靠加速'],['字幕的時間怎麼來的？有沒有校對？','分鏡或 Whisper segments → SRT、抽查三個時間點、改錯字'],['輸出設定為什麼選 CRF 23、preset medium？','控制變因實驗的結果：檔案大小、時間、畫質的取捨'],['雲端服務當天不能用，你的影片還做得出來嗎？','PRD 的 fallback：靜態圖＋Ken Burns、自己錄旁白、本機版本']];
+$('#fCards').innerHTML=FQ.map(([q,a])=>`<button class="qacard"><span class="q">${q}</span><span class="a">好答案會提到：${a}</span></button>`).join('');$('#fCards').addEventListener('click',e=>{const b=e.target.closest('.qacard');if(b)b.classList.toggle('flip')});
+const FCHK=['PROJECT_PRD.md（一頁）','VIDEO_BRIEF.md 與時間預算','storyboard.csv','素材包：ASSET_LOG.csv、AI_USAGE.md、CONSENT_RECORD.md（有真人才需要）','final_v1.mp4（720×1280、15–30 秒、H.264＋AAC）','subtitle.srt','ffprobe 結果與 Playback QA 紀錄','技術提問準備：上面 8 題的答案'];
+$('#fChk').innerHTML=FCHK.map(t=>`<label class="chk"><input type="checkbox">${t}</label>`).join('');
+
+/* ===== tools ===== */
+const TOOLS=[['HyperFrames（HeyGen）','Apache-2.0','用 HTML／CSS／JS 寫畫面，算成 MP4。附 AI agent skills，適合請 AI 照分鏡做動態圖像。需要 Node.js 22 以上與 FFmpeg。','https://github.com/heygen-com/hyperframes'],
+ ['GSAP','免費（GSAP 標準授權）','HyperFrames 預設的動畫引擎：時間軸、緩動、依序出現。注意它可免費使用，但不是 OSI 開源授權。','https://gsap.com/'],
+ ['Lottie（lottie-web）','MIT','播放 After Effects 匯出的動畫 JSON，HyperFrames 也能逐格控制它。','https://github.com/airbnb/lottie-web'],
+ ['MoviePy','MIT','Python 的時間軸合成：圖片、影片、聲音、字幕組成一支影片。注意 2.x 的 API 改名。','https://github.com/Zulko/moviepy'],
+ ['FFmpeg／ffprobe','LGPL 2.1+（部分元件 GPL）','轉檔、縮放補邊、燒錄字幕、混音、編碼，以及用 ffprobe 驗收。','https://ffmpeg.org/'],
+ ['Whisper（OpenAI）','MIT','把旁白轉成有時間戳的文字，再轉成 SRT。記得人工校對。','https://github.com/openai/whisper'],
+ ['Kdenlive','GPL','圖形介面剪輯軟體，程式做不出來時的備援路線。','https://kdenlive.org/'],
+ ['Shotcut','GPL-3.0','跨平台的圖形介面剪輯軟體，匯出設定和本課 FFmpeg 參數相同。','https://shotcut.org/']];
+$('#tGrid').innerHTML=TOOLS.map(([n,l,d,u])=>`<a class="tcard" href="${u}" target="_blank" rel="noopener"><div class="row" style="justify-content:space-between;gap:8px"><b>${n}</b><span class="pill">${l}</span></div><p>${d}</p></a>`).join('');
+
+/* ===== quiz ===== */
+const QZ=[
+ ['30 秒短影音最常見的失敗原因是？',['素材太少','想講太多，沒有一個 Core Message','解析度太低','沒有轉場'],1,'短影音只講一件事。其他內容如果不幫 Core Message，就刪掉。'],
+ ['旁白會不會超時，最可靠的判斷方法是？',['算字數','念出來或用 TTS 實測秒數','看分鏡格子大小','問 AI'],1,'專有名詞、數字、停頓都會影響長度，要用實際秒數。'],
+ ['把 1920×1080 的圖放進 720×1280，要鋪滿畫面，縮放比例用？',['min(720/W, 1280/H)','max(720/W, 1280/H)','720/W','1280/W'],1,'Cover 用 max：寬高都要蓋滿畫布，代價是裁掉左右。'],
+ ['為什麼要用 Asset ID（例如 IMG003），不能只靠檔名？',['ID 比較短','檔名會隨版本改變，ID 是不變的邏輯身分','FFmpeg 只認 ID','規定的'],1,'檔名是實體位置，會從 v1 改到 v2；分鏡表引用 ID，才不會斷。'],
+ ['preflight 腳本全部 PASS，代表？',['可以公開上傳','資料結構完整（檔案在、欄位有填），但不代表授權合法或同意範圍足夠','AI 揭露完成','影片品質沒問題'],1,'腳本不能判斷法律與倫理，那仍需要人看。'],
+ ['只同意「課堂展示」的照片，可以拿去做聲音複製或公開上傳嗎？',['可以','不可以，同意要連同範圍一起看','只要打馬賽克就可以','只要是同學就可以'],1,'同意有範圍：課堂展示 ≠ 公開上傳 ≠ 聲音複製 ≠ 模型訓練。'],
+ ['HyperFrames 動畫裡為什麼不能用 Math.random()？',['會變慢','同一格算兩次會不一樣，逐格算圖時畫面會跳動','HyperFrames 不支援 JavaScript','會被 lint 刪掉'],1,'HyperFrames 逐格 seek 再截圖，動畫必須只由時間決定（決定性）。'],
+ ['AI agent 幫你做好動態圖像後，誰要確認內容正確、素材可用、沒有遮到安全區？',['AI','HyperFrames','你自己','平台'],2,'AI 寫程式很快，但內容責任在作者。檢查結果也要寫進 AI_USAGE.md。'],
+ ['MoviePy 2.x 裡，設定片段長度要用？',['set_duration()','with_duration()','duration()','subclip()'],1,'2.x 把 set_* 改成 with_*，resize 改成 resized，也沒有 moviepy.editor 了。'],
+ ['ffprobe 全部通過，影片就可以交付了嗎？',['可以','還要完整看、聽，抽查同步，換裝置播放','只要長度對就可以','只要能開就可以'],1,'ffprobe 只驗規格；Playback QA 才驗觀眾實際看到、聽到的。']];
+$('#qz').innerHTML=QZ.map(([q,o],i)=>`<div class="qcard"><p>${i+1}．${q}</p><div class="opts">${o.map((t,j)=>`<button data-q="${i}" data-j="${j}">${t}</button>`).join('')}</div><p class="fb" id="qf${i}"></p></div>`).join('');
+const qDone={};$('#qz').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.q,j=+b.dataset.j,[,,ans,why]=QZ[i];b.parentNode.querySelectorAll('button').forEach(x=>x.classList.remove('right','wrong'));b.classList.add(j===ans?'right':'wrong');$('#qf'+i).textContent=(j===ans?'答對。':'再想想。')+why;if(j===ans)qDone[i]=1;$('#qzScore').textContent=`答對 ${Object.keys(qDone).length}／${QZ.length} 題`});
+
+/* theme toggle */
+const root=document.documentElement,darkQ=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':darkQ.matches;
+function themeLabel(){$('#themeBtn').textContent=isDark()?'☀ 淺色':'☾ 深色'}
+try{const t=localStorage.getItem('w1415-theme');if(t==='dark'||t==='light')root.dataset.theme=t}catch(e){}
+$('#themeBtn').onclick=()=>{const t=isDark()?'light':'dark';root.dataset.theme=t;try{localStorage.setItem('w1415-theme',t)}catch(e){}themeLabel()};
+darkQ.addEventListener('change',themeLabel);themeLabel();
+
+/* nav + init */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-40% 0px -55% 0px'});
+document.querySelectorAll('section.bench').forEach(s=>io.observe(s));
+const redraw=()=>{tlUpd();safeUpd()};darkQ.addEventListener('change',redraw);new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+resetAssets();prdFill(EX);budUpd(false);shotsFromBudget();changed();rndUpd();
+(document.fonts&&document.fonts.ready?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).then(()=>{safeUpd();hUpd()});
+if(location.hash){const t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView()}
+const vids=[...document.querySelectorAll('#anim video')];
+Promise.all(vids.map(v=>fetch(v.getAttribute('src'),{method:'HEAD'}).then(r=>r.ok).catch(()=>true).then(ok=>{if(!ok)v.closest('figure').hidden=true;return ok}))).then(oks=>{if(!oks.some(Boolean)){$('#anim').hidden=true;const a=document.querySelector('#nav a[href="#anim"]');if(a){a.hidden=true;if(a.nextElementSibling)a.nextElementSibling.hidden=true}}});
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!-- 燒錄字幕（自動產生，請改 tools/captions.py 再重跑）。字幕框底邊在 y=944，整塊在安全區內（下 320 px 不放字）。 -->
+<template>
+  <style>
+    @font-face { font-family: "Noto Sans TC"; font-weight: 500; src: url("assets/fonts/FONT001_NotoSansTC-500-subset_v1.woff2") format("woff2"); }
+    #root { position: absolute; inset: 0; font-family: "Noto Sans TC", sans-serif; pointer-events: none; }
+    .cap { position: absolute; left: 64px; width: 592px; bottom: 336px; display: flex; justify-content: center; }
+    .cap-t { max-width: 592px; text-align: center; font-size: 36px; font-weight: 500; line-height: 1.4; color: #fff;
+      background: rgba(23, 32, 51, 0.88); border-radius: 18px; padding: 10px 24px; }
+  </style>
+  <div id="root" data-composition-id="captions" data-width="720" data-height="1280">
+    <div class="cap clip" id="cap-01" data-start="0.2" data-duration="2.7" data-track-index="2"><p class="cap-t" id="cap-01-t">下課了，<br />哪間教室現在能讀書？</p></div>
+    <div class="cap clip" id="cap-02" data-start="3.0" data-duration="2.4" data-track-index="2"><p class="cap-t" id="cap-02-t">我們問了 32 位同學，</p></div>
+    <div class="cap clip" id="cap-03" data-start="5.4" data-duration="2.5" data-track-index="2"><p class="cap-t" id="cap-03-t">平均要花 6 分半，<br />一間一間推門找。</p></div>
+    <div class="cap clip" id="cap-04" data-start="8.0" data-duration="3.0" data-track-index="2"><p class="cap-t" id="cap-04-t">打開空教室雷達，<br />綠色就是現在空著。</p></div>
+    <div class="cap clip" id="cap-05" data-start="11.0" data-duration="3.0" data-track-index="2"><p class="cap-t" id="cap-05-t">點一下，<br />看得到空到幾點、有沒有插座。</p></div>
+    <div class="cap clip" id="cap-06" data-start="14.0" data-duration="3.0" data-track-index="2"><p class="cap-t" id="cap-06-t">用篩選，<br />只留下有插座的教室。</p></div>
+    <div class="cap clip" id="cap-07" data-start="17.0" data-duration="2.9" data-track-index="2"><p class="cap-t" id="cap-07-t">按導航，直接走過去。</p></div>
+    <div class="cap clip" id="cap-08" data-start="20.0" data-duration="2.9" data-track-index="2"><p class="cap-t" id="cap-08-t">試用的 8 位同學，</p></div>
+    <div class="cap clip" id="cap-09" data-start="22.9" data-duration="3.0" data-track-index="2"><p class="cap-t" id="cap-09-t">平均 28 秒就找到教室。</p></div>
+    <div class="cap clip" id="cap-10" data-start="26.0" data-duration="3.8" data-track-index="2"><p class="cap-t" id="cap-10-t">空教室雷達，<br />30 秒內找到能用的空教室。</p></div>
+  </div>
+  <script>
+    (function () {
+      var tl = gsap.timeline({ paused: true });
+      tl.fromTo("#cap-01-t", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.15, ease: "power2.out" }, 0.2);
+      tl.fromTo("#cap-02-t", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.15, ease: "power2.out" }, 3.0);
+      tl.fromTo("#cap-03-t", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.15, ease: "power2.out" }, 5.4);
+      tl.fromTo("#cap-04-t", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.15, ease: "power2.out" }, 8.0);
+      tl.fromTo("#cap-05-t", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.15, ease: "power2.out" }, 11.0);
+      tl.fromTo("#cap-06-t", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.15, ease: "power2.out" }, 14.0);
+      tl.fromTo("#cap-07-t", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.15, ease: "power2.out" }, 17.0);
+      tl.fromTo("#cap-08-t", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.15, ease: "power2.out" }, 20.0);
+      tl.fromTo("#cap-09-t", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.15, ease: "power2.out" }, 22.9);
+      tl.fromTo("#cap-10-t", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.15, ease: "power2.out" }, 26.0);
+      window.__timelines["captions"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,20 @@
+/* 空教室雷達 示意畫面共用樣式（虛構 App，畫面僅供示範） */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 360px; height: 640px; overflow: hidden; }
+body { font-family: "Noto Sans CJK TC", "Noto Sans TC", sans-serif; background: #F4F7FB; color: #172033; position: relative; }
+.status { height: 28px; display: flex; justify-content: space-between; align-items: center; padding: 0 18px; font-size: 13px; font-weight: 700; color: #172033; }
+.bar { height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 16px; background: #fff; border-bottom: 1px solid #E3E8F0; }
+.logo { width: 34px; height: 34px; border-radius: 10px; background: #2563EB; position: relative; flex: none; }
+.logo::before { content: ""; position: absolute; inset: 7px; border: 2.5px solid #fff; border-radius: 50%; }
+.logo::after { content: ""; position: absolute; left: 14px; top: 14px; width: 6px; height: 6px; border-radius: 50%; background: #FFC53D; }
+.bar h1 { font-size: 20px; font-weight: 900; letter-spacing: 0.02em; }
+.bar .now { margin-left: auto; font-size: 14px; color: #5B6577; font-weight: 500; }
+.bar .now b { color: #172033; }
+.chips { display: flex; gap: 8px; padding: 12px 16px; }
+.chip { font-size: 15px; padding: 6px 14px; border-radius: 999px; background: #fff; border: 1.5px solid #D5DCE7; color: #3B4558; font-weight: 500; }
+.chip.on { background: #2563EB; border-color: #2563EB; color: #fff; font-weight: 700; }
+.dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; }
+.free { color: #12924A; } .busy { color: #D93D42; }
+.bg-free { background: #16A34A; } .bg-busy { background: #E5484D; }
+.mock { position: absolute; left: 0; right: 0; bottom: 0; height: 22px; background: #172033; color: #fff; font-size: 11px; display: flex; align-items: center; justify-content: center; letter-spacing: 0.08em; opacity: 0.85; }
+.btn { display: flex; align-items: center; justify-content: center; height: 50px; border-radius: 14px; background: #2563EB; color: #fff; font-size: 18px; font-weight: 900; }

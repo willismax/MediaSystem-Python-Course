@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1280, height=720" />
+    <title>W14–15-3 和 AI 一起做動態圖像</title>
+    <script src="assets/vendor/gsap.min.js"></script>
+    <script src="assets/w1415-common.js"></script>
+    <style>
+      @font-face { font-family: "Noto Sans TC"; font-weight: 500; src: url("assets/fonts/NotoSansTC-500-subset.woff2") format("woff2"); }
+      @font-face { font-family: "Noto Sans TC"; font-weight: 900; src: url("assets/fonts/NotoSansTC-900-subset.woff2") format("woff2"); }
+      @font-face { font-family: "JetBrains Mono"; font-weight: 500; src: url("assets/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2"); }
+      @font-face { font-family: "JetBrains Mono"; font-weight: 700; src: url("assets/fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2"); }
+      :root {
+        --bg: #121212; --surface: #1b1b1a; --line: #33322f; --text: #f2f0ea;
+        --muted: #9c988f; --accent: #ff7a1a; --good: #5fc48a; --bad: #ff6b5e;
+        --sans: "Noto Sans TC", sans-serif;
+        --mono: "JetBrains Mono", "Noto Sans TC", monospace;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1280px; height: 720px; overflow: hidden; background: var(--bg); }
+      #root { position: relative; width: 1280px; height: 720px; font-family: var(--sans); font-weight: 500; color: var(--text); }
+      .scene { position: absolute; inset: 0; }
+      #bg { background: var(--bg); }
+      .corner { position: absolute; left: 40px; top: 26px; display: flex; gap: 10px; align-items: center; font-size: 18px; color: var(--muted); letter-spacing: 0.04em; }
+      .corner .num { font-family: var(--mono); font-weight: 700; color: var(--accent); border: 1.5px solid var(--accent); border-radius: 6px; padding: 0 8px; font-size: 16px; line-height: 24px; }
+      .head { position: absolute; left: 64px; top: 72px; display: flex; align-items: center; gap: 18px; font-size: 40px; font-weight: 900; line-height: 1.2; white-space: nowrap; }
+      .badge { width: 52px; height: 52px; border-radius: 12px; background: var(--accent); color: #121212; font-family: var(--mono); font-weight: 700; font-size: 30px; display: flex; align-items: center; justify-content: center; flex: none; }
+      .card { position: absolute; left: 64px; right: 64px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 28px; }
+      .row { display: flex; align-items: baseline; gap: 16px; font-size: 28px; line-height: 48px; white-space: nowrap; }
+      .note { font-size: 20px; color: var(--muted); }
+      code, .mono { font-family: var(--mono); font-weight: 500; }
+      .good { color: var(--good); } .bad { color: var(--bad); } .acc { color: var(--accent); } .muted { color: var(--muted); }
+      b { font-weight: 900; }
+      #title { position: absolute; left: 64px; top: 230px; font-size: 64px; font-weight: 900; white-space: nowrap; }
+      #sub { position: absolute; left: 68px; top: 334px; font-size: 28px; color: var(--muted); }
+
+      /* 1 流程圈 */
+      .nd { position: absolute; width: 196px; height: 132px; background: var(--surface); border: 2px solid var(--line); border-radius: 14px; padding: 10px 14px; }
+      .nd.you { border-color: var(--accent); }
+      .nd.ai { border-color: var(--good); }
+      .nd .top { display: flex; align-items: center; justify-content: space-between; }
+      .nd .no { font-family: var(--mono); font-weight: 700; font-size: 20px; color: var(--muted); }
+      .nd .who { font-size: 16px; font-weight: 900; line-height: 24px; padding: 0 8px; border-radius: 6px; white-space: nowrap; }
+      .nd.you .who { background: var(--accent); color: #121212; }
+      .nd.ai .who { background: var(--good); color: #121212; }
+      .nd.cmd .who { border: 1.5px solid var(--muted); color: var(--muted); line-height: 21px; }
+      .nd .m { font-size: 22px; font-weight: 900; line-height: 29px; margin-top: 6px; }
+      .nd .m.mono { font-weight: 700; font-size: 23px; }
+      .nd .s { font-size: 17px; color: var(--muted); line-height: 23px; margin-top: 2px; }
+      #nx { position: absolute; left: 64px; top: 402px; width: 196px; height: 132px; border: 2px dashed var(--muted); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; color: var(--muted); }
+      #loop { position: absolute; left: 0; top: 0; }
+      #s1n { top: 574px; }
+
+      /* 2 程式碼 */
+      #code { position: absolute; left: 64px; top: 150px; width: 720px; height: 336px; background: #0b0b0b; border: 1.5px solid var(--line); border-radius: 14px; padding: 18px 26px; font-family: var(--mono); font-size: 21px; line-height: 36px; white-space: pre; }
+      #code .tg { color: var(--muted); } #code .at { color: var(--accent); } #code .st { color: var(--good); } #code .kw { color: #c9a0ff; }
+      .hlbox { position: absolute; border: 2.5px solid var(--accent); border-radius: 6px; }
+      .an { position: absolute; left: 812px; width: 404px; background: var(--surface); border: 1.5px solid var(--line); border-left: 5px solid var(--accent); border-radius: 12px; padding: 10px 18px; }
+      .an .k { font-family: var(--mono); font-weight: 700; font-size: 20px; color: var(--accent); white-space: nowrap; }
+      .an .v { font-size: 22px; line-height: 32px; white-space: nowrap; }
+      #ruler { position: absolute; left: 64px; top: 548px; width: 1152px; height: 40px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--surface); }
+      #rwin { position: absolute; left: 307.2px; top: -1.5px; width: 460.8px; height: 40px; background: var(--accent); border-radius: 6px; color: #121212; font-family: var(--mono); font-weight: 700; font-size: 20px; display: flex; align-items: center; justify-content: center; }
+      .rt { position: absolute; top: 598px; width: 60px; margin-left: -30px; text-align: center; font-family: var(--mono); font-weight: 700; font-size: 20px; color: var(--muted); }
+
+      /* 3 lint + preview */
+      #lint { position: absolute; left: 64px; right: 64px; top: 146px; height: 92px; background: #0b0b0b; border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 26px; font-family: var(--mono); font-size: 22px; line-height: 36px; white-space: nowrap; }
+      #studio { position: absolute; left: 64px; right: 64px; top: 258px; height: 400px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; }
+      #pv { position: absolute; left: 80px; top: 22px; width: 150px; height: 266px; background: #0b0b0b; border: 2px solid var(--muted); border-radius: 12px; overflow: hidden; }
+      .shot { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+      .shot .id { font-family: var(--mono); font-weight: 700; font-size: 22px; color: var(--accent); }
+      .shot .tx { font-size: 20px; font-weight: 900; line-height: 26px; padding: 0 10px; }
+      #pvInfo { position: absolute; left: 290px; top: 40px; white-space: nowrap; }
+      #pvInfo .t { font-family: var(--mono); font-weight: 700; font-size: 56px; color: var(--text); }
+      #pvInfo .l { font-size: 22px; color: var(--muted); }
+      #pvInfo .cur { font-size: 30px; font-weight: 900; margin-top: 10px; }
+      #track { position: absolute; left: 40px; top: 318px; width: 1072px; height: 44px; }
+      .tseg { position: absolute; top: 0; height: 44px; border: 2px solid var(--surface); border-radius: 8px; background: #2a2926; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-weight: 700; font-size: 18px; color: var(--muted); }
+      #ph { position: absolute; top: -12px; left: 0; width: 4px; height: 68px; margin-left: -2px; background: var(--text); border-radius: 2px; }
+      #ph::before { content: ""; position: absolute; left: -7px; top: -6px; width: 18px; height: 12px; background: var(--text); border-radius: 3px; }
+
+      /* 4 檢查 + render */
+      #chk { position: absolute; left: 64px; top: 150px; width: 470px; height: 330px; background: var(--surface); border: 1.5px solid var(--accent); border-radius: 16px; padding: 18px 24px; }
+      #chk .t { font-size: 24px; font-weight: 900; color: var(--accent); margin-bottom: 6px; }
+      .ck { display: flex; align-items: baseline; gap: 14px; height: 64px; white-space: nowrap; }
+      .ck .mk { width: 28px; font-size: 28px; font-weight: 900; color: var(--good); flex: none; }
+      .ck .k { font-size: 27px; font-weight: 900; width: 112px; flex: none; }
+      .ck .v { font-size: 20px; color: var(--muted); }
+      #term { position: absolute; left: 560px; top: 150px; width: 656px; height: 330px; background: #0b0b0b; border: 1.5px solid var(--line); border-radius: 16px; padding: 16px 24px; font-family: var(--mono); font-size: 19px; line-height: 36px; white-space: nowrap; }
+      #term .p { color: var(--text); } #term .c { color: var(--muted); } #term .v { color: var(--good); font-weight: 700; }
+      #use { top: 506px; border: 2px solid var(--accent); background: rgba(255, 122, 26, 0.06); }
+      #use .row { font-size: 27px; }
+
+      /* 5 確定性 */
+      .pan { position: absolute; top: 150px; width: 556px; height: 354px; background: var(--surface); border: 2px solid var(--line); border-radius: 16px; padding: 18px 24px; }
+      .pan .t { font-family: var(--mono); font-weight: 700; font-size: 24px; white-space: nowrap; }
+      .pan .fr { position: absolute; top: 78px; width: 238px; height: 172px; }
+      .pan .fr .lab { font-size: 18px; color: var(--muted); white-space: nowrap; }
+      .pan .fr .box { position: relative; margin-top: 6px; width: 238px; height: 138px; background: #0b0b0b; border: 1.5px solid var(--line); border-radius: 8px; }
+      .pan .fr .dt { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; }
+      .pan .vd { position: absolute; left: 24px; right: 24px; bottom: 20px; font-size: 26px; font-weight: 900; white-space: nowrap; }
+      #s5n { top: 530px; }
+      #s5n .row { font-size: 24px; }
+
+      /* 6 安全區 */
+      #ph916 { position: absolute; left: 150px; top: 158px; width: 259.2px; height: 460.8px; box-shadow: 0 0 0 3px var(--text); border-radius: 16px; background: #0b0b0b; overflow: hidden; }
+      .uz { position: absolute; background: rgba(255, 107, 94, 0.2); }
+      #safeBox { position: absolute; left: 23.04px; top: 57.6px; width: 213.12px; height: 288px; border: 2.5px solid var(--good); border-radius: 4px; background: rgba(95, 196, 138, 0.08); display: flex; align-items: center; justify-content: center; text-align: center; font-size: 22px; font-weight: 900; line-height: 30px; }
+      .ui { position: absolute; background: #4a4843; border-radius: 4px; }
+      .dim { position: absolute; font-family: var(--mono); font-weight: 700; font-size: 20px; color: var(--bad); white-space: nowrap; }
+      #sizeLab { position: absolute; left: 150px; top: 628px; width: 259.2px; text-align: center; font-family: var(--mono); font-weight: 700; font-size: 20px; color: var(--muted); }
+      .sr { position: absolute; left: 520px; width: 696px; height: 92px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 24px; white-space: nowrap; }
+      .sr .k { font-family: var(--mono); font-weight: 700; font-size: 30px; color: var(--bad); }
+      .sr .k span { font-family: var(--sans); font-weight: 900; font-size: 26px; color: var(--text); margin-right: 10px; }
+      .sr .v { font-size: 21px; color: var(--muted); }
+      #rec { position: absolute; left: 520px; top: 466px; height: 44px; padding: 0 16px; border-radius: 8px; background: var(--good); color: #121212; font-size: 22px; font-weight: 900; line-height: 44px; white-space: nowrap; }
+      #rec2 { position: absolute; left: 520px; top: 528px; font-size: 22px; color: var(--muted); white-space: nowrap; }
+
+      /* 7 收尾 */
+      #fin { position: absolute; left: 64px; right: 64px; top: 196px; height: 300px; border: 2px solid var(--accent); border-radius: 20px; background: rgba(255, 122, 26, 0.06); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; white-space: nowrap; }
+      #fin .a { font-size: 50px; font-weight: 900; }
+      #fin .b { font-size: 50px; font-weight: 900; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="w1415-3" data-start="0" data-duration="48" data-width="1280" data-height="720">
+      <div id="bg" class="scene clip" data-start="0" data-duration="48" data-track-index="0">
+        <div class="corner"><span>多媒體系統 W14–15</span><span class="num">3 / 3</span></div>
+      </div>
+
+      <div id="s0" class="scene clip" data-start="0" data-duration="3.4" data-track-index="1">
+        <h1 id="title">和 <span class="acc">AI</span> 一起做動態圖像</h1>
+        <p id="sub">AI 寫動畫程式；內容、時間、安全區、來源由你把關</p>
+      </div>
+
+      <!-- 1 流程 -->
+      <div id="s1" class="scene clip" data-start="3.4" data-duration="8.2" data-track-index="1">
+        <div class="head" id="s1h"><span class="badge">1</span><span>一輪做法：你寫規格，AI 寫動畫，你驗收</span></div>
+        <svg id="loop" width="1280" height="720"></svg>
+        <div class="nd you" id="n1" style="left:64px;top:160px"><div class="top"><span class="no">1</span><span class="who">你</span></div><div class="m">寫 Video Brief＋分鏡</div></div>
+        <div class="nd you" id="n2" style="left:303px;top:160px"><div class="top"><span class="no">2</span><span class="who">你</span></div><div class="m">給 AI agent 的提示</div><div class="s">規格、內容、限制</div></div>
+        <div class="nd ai" id="n3" style="left:542px;top:160px"><div class="top"><span class="no">3</span><span class="who">AI</span></div><div class="m">寫 HyperFrames</div><div class="s">HTML 動畫＋時間軸</div></div>
+        <div class="nd cmd" id="n4" style="left:781px;top:160px"><div class="top"><span class="no">4</span><span class="who">指令</span></div><div class="m mono">lint</div><div class="s">修到 0 error</div></div>
+        <div class="nd cmd" id="n5" style="left:1020px;top:160px"><div class="top"><span class="no">5</span><span class="who">指令</span></div><div class="m mono">preview</div><div class="s">拖時間軸看</div></div>
+        <div class="nd you" id="n6" style="left:1020px;top:402px"><div class="top"><span class="no">6</span><span class="who">你</span></div><div class="m">檢查</div><div class="s">內容、時間、<br />安全區、素材來源</div></div>
+        <div class="nd cmd" id="n7" style="left:781px;top:402px"><div class="top"><span class="no">7</span><span class="who">指令</span></div><div class="m mono">render</div><div class="s">輸出 MP4</div></div>
+        <div class="nd you" id="n8" style="left:542px;top:402px"><div class="top"><span class="no">8</span><span class="who">你</span></div><div class="m">ffprobe 驗收</div><div class="s">尺寸、fps、長度</div></div>
+        <div class="nd you" id="n9" style="left:303px;top:402px"><div class="top"><span class="no">9</span><span class="who">你</span></div><div class="m">寫進 AI_USAGE.md</div><div class="s">工具、提示、修改</div></div>
+        <div id="nx">下一個鏡頭</div>
+        <div class="card" id="s1n"><div class="row"><span><b class="acc">橘框是你的工作</b>：寫規格、檢查、驗收、揭露；<b class="good">AI</b> 只負責第 3 步</span></div></div>
+      </div>
+
+      <!-- 2 程式碼 -->
+      <div id="s2" class="scene clip" data-start="11.6" data-duration="7" data-track-index="1">
+        <div class="head" id="s2h"><span class="badge">2</span><span>AI 寫出的是 HTML＋暫停的時間軸</span></div>
+<div id="code"><span class="tg">&lt;div</span> <span class="at">class</span>=<span class="st">"clip"</span> <span class="at" id="cs">data-start</span>=<span class="st">"8"</span> <span class="at" id="cd">data-duration</span>=<span class="st">"12"</span><span class="tg">&gt;</span>
+  <span class="tg">&lt;h2</span> <span class="at">id</span>=<span class="st">"step"</span><span class="tg">&gt;</span>4 步找到空教室<span class="tg">&lt;/h2&gt;</span>
+<span class="tg">&lt;/div&gt;</span>
+<span class="tg">&lt;script&gt;</span>
+  <span class="kw">const</span> tl = gsap.timeline({ <span class="at" id="cp">paused: true</span> });
+  tl.from(<span class="st">"#step"</span>, { opacity: 0, y: 40 }, 8.5);
+  window.__timelines[<span class="st">"S03"</span>] = tl;
+<span class="tg">&lt;/script&gt;</span></div>
+        <div class="an" id="an1" style="top:150px"><div class="k">data-start="8"</div><div class="v">第 8 秒出現（S03 的 start）</div></div>
+        <div class="an" id="an2" style="top:262px"><div class="k">data-duration="12"</div><div class="v">停 12 秒，到第 20 秒（end）</div></div>
+        <div class="an" id="an3" style="top:374px"><div class="k">paused: true</div><div class="v">不自己播：由渲染器指定時間</div></div>
+        <div id="ruler"><div id="rwin">S03</div></div>
+        <div class="rt" style="left:64px">0</div>
+        <div class="rt" style="left:371.2px">8</div>
+        <div class="rt" style="left:832px">20</div>
+        <div class="rt" style="left:1216px">30</div>
+      </div>
+
+      <!-- 3 lint + preview -->
+      <div id="s3" class="scene clip" data-start="18.6" data-duration="6.2" data-track-index="1">
+        <div class="head" id="s3h"><span class="badge">3</span><span>先 lint，再用 preview 拖時間軸</span></div>
+        <div id="lint">
+          <div id="lt0"><span class="muted">$</span> npx hyperframes lint S03</div>
+          <div id="lt1" class="good" style="font-weight:700">0 error(s)</div>
+        </div>
+        <div id="studio">
+          <div id="pv">
+            <div class="shot" id="sh1"><span class="id">S01</span><span class="tx">找不到教室？</span></div>
+            <div class="shot" id="sh2"><span class="id">S02</span><span class="tx">一間一間找</span></div>
+            <div class="shot" id="sh3"><span class="id">S03</span><span class="tx">4 步找到<br />空教室</span></div>
+            <div class="shot" id="sh4"><span class="id">S04</span><span class="tx">30 秒內</span></div>
+            <div class="shot" id="sh5"><span class="id">S05</span><span class="tx">空教室雷達</span></div>
+          </div>
+          <div id="pvInfo">
+            <div class="l">preview：拖到任何一格都能看</div>
+            <div class="t"><span id="tRead">0.0</span> s</div>
+            <div class="cur">字有沒有出界？停留夠不夠久？</div>
+          </div>
+          <div id="track">
+            <div class="tseg" style="left:0;width:107.2px">S01</div>
+            <div class="tseg" style="left:107.2px;width:178.67px">S02</div>
+            <div class="tseg" style="left:285.87px;width:428.8px">S03</div>
+            <div class="tseg" style="left:714.67px;width:214.4px">S04</div>
+            <div class="tseg" style="left:929.07px;width:142.93px">S05</div>
+            <div id="ph"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 檢查 + render -->
+      <div id="s4" class="scene clip" data-start="24.8" data-duration="7" data-track-index="1">
+        <div class="head" id="s4h"><span class="badge">4</span><span>你檢查過，才 render 與驗收</span></div>
+        <div id="chk">
+          <div class="t">你檢查</div>
+          <div class="ck"><span class="mk">✓</span><span class="k">內容</span><span class="v">數字、名稱和分鏡一致</span></div>
+          <div class="ck"><span class="mk">✓</span><span class="k">時間</span><span class="v">出現與長度對得上</span></div>
+          <div class="ck"><span class="mk">✓</span><span class="k">安全區</span><span class="v">字幕與重點在框內</span></div>
+          <div class="ck"><span class="mk">✓</span><span class="k">素材來源</span><span class="v">只用 ASSET_LOG 有的</span></div>
+        </div>
+        <div id="term">
+          <div class="tl p" id="r0"><span class="c">$</span> npx hyperframes render S03 -o S03_motion_v1.mp4</div>
+          <div class="tl c" id="r1"># 12 s × 30 fps = 360 格</div>
+          <div class="tl p" id="r2"><span class="c">$</span> ffprobe -show_streams S03_motion_v1.mp4</div>
+          <div class="tl" id="r3">width=<span class="v">720</span>  height=<span class="v">1280</span></div>
+          <div class="tl" id="r4">r_frame_rate=<span class="v">30/1</span></div>
+          <div class="tl" id="r5">duration=<span class="v">12.000000</span></div>
+        </div>
+        <div class="card" id="use"><div class="row"><span>最後寫進 <b class="mono acc">AI_USAGE.md</b>：工具、日期、提示、你改了什麼</span></div></div>
+      </div>
+
+      <!-- 5 確定性 -->
+      <div id="s5" class="scene clip" data-start="31.8" data-duration="6.6" data-track-index="1">
+        <div class="head" id="s5h"><span class="badge">5</span><span>畫面只能由時間決定</span></div>
+        <div class="pan" id="pb" style="left:64px;border-color:#ff6b5e">
+          <div class="t bad">Math.random()／Date.now()</div>
+          <div class="fr" style="left:24px"><div class="lab">第 90 格・第 1 次渲染</div><div class="box" id="bA"></div></div>
+          <div class="fr" style="left:294px"><div class="lab">第 90 格・第 2 次渲染</div><div class="box" id="bB"></div></div>
+          <div class="vd bad">同一格渲染兩次，畫面不一樣</div>
+        </div>
+        <div class="pan" id="pg" style="left:660px;border-color:#5fc48a">
+          <div class="t good">seeded(42)／時間軸位置</div>
+          <div class="fr" style="left:24px"><div class="lab">第 90 格・第 1 次渲染</div><div class="box" id="gA"></div></div>
+          <div class="fr" style="left:294px"><div class="lab">第 90 格・第 2 次渲染</div><div class="box" id="gB"></div></div>
+          <div class="vd good">同一格，每次都一樣</div>
+        </div>
+        <div class="card" id="s5n"><div class="row"><span>渲染時是一格一格跳著取，還可能分給好幾個程序；用亂數或時鐘，畫面就會閃動</span></div></div>
+      </div>
+
+      <!-- 6 安全區 -->
+      <div id="s6" class="scene clip" data-start="38.4" data-duration="5.8" data-track-index="1">
+        <div class="head" id="s6h"><span class="badge">6</span><span>9:16 安全區：重要文字放在綠框內</span></div>
+        <div id="ph916">
+          <div class="uz" id="uzT" style="left:0;top:0;width:100%;height:57.6px"></div>
+          <div class="uz" id="uzB" style="left:0;bottom:0;width:100%;height:115.2px"></div>
+          <div class="uz" id="uzL" style="left:0;top:57.6px;width:23.04px;height:288px"></div>
+          <div class="uz" id="uzR" style="right:0;top:57.6px;width:23.04px;height:288px"></div>
+          <div class="ui" style="left:14px;top:20px;width:120px;height:14px"></div>
+          <div class="ui" style="left:14px;bottom:72px;width:160px;height:14px"></div>
+          <div class="ui" style="left:14px;bottom:48px;width:120px;height:12px"></div>
+          <div class="ui" style="left:14px;bottom:20px;width:226px;height:6px"></div>
+          <div id="safeBox">4 步找到<br />空教室</div>
+        </div>
+        <div class="dim" id="dT" style="left:420px;top:172px">160</div>
+        <div class="dim" id="dB" style="left:420px;top:550px">320</div>
+        <div class="dim" id="dS" style="left:92px;top:360px">64</div>
+        <div id="sizeLab">720 × 1280</div>
+        <div class="sr" id="sr1" style="top:158px"><div class="k"><span>上</span>160 px</div><div class="v">平台的標題列、狀態列可能蓋住</div></div>
+        <div class="sr" id="sr2" style="top:262px"><div class="k"><span>下</span>320 px</div><div class="v">說明文字、按鈕、進度條最常蓋在這裡</div></div>
+        <div class="sr" id="sr3" style="top:366px"><div class="k"><span>左右</span>64 px</div><div class="v">不要貼邊，避免被裁切或圓角吃掉</div></div>
+        <div id="rec">本課建議值</div>
+        <div id="rec2">各平台介面不同；上傳前用截圖疊框再確認一次</div>
+      </div>
+
+      <!-- 7 收尾 -->
+      <div id="s7" class="scene clip" data-start="44.2" data-duration="3.8" data-track-index="1">
+        <div id="fin">
+          <div class="a"><span class="good">AI</span> 負責寫動畫，</div>
+          <div class="b"><span class="acc">你</span>負責內容正確、授權與揭露</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var tl = gsap.timeline({ paused: true });
+        var el = W1415.el;
+        function inn(t, sel, dur, extra) {
+          var from = Object.assign({ opacity: 0, y: 14 }, (extra && extra.from) || {});
+          var to = Object.assign({ opacity: 1, y: 0, duration: dur || 0.6, ease: "power3.out" }, (extra && extra.to) || {});
+          if ("x" in from && !("x" in to)) to.x = 0;
+          tl.fromTo(sel, from, to, t);
+        }
+        function out(t, sel, dur) { tl.to(sel, { opacity: 0, duration: dur || 0.35, ease: "power2.in" }, t); }
+
+        /* ---------- 1：流程箭頭 ---------- */
+        var lp = document.getElementById("loop");
+        var defs = el("defs", {}, lp);
+        var mk = el("marker", { id: "ah", viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto" }, defs);
+        el("path", { d: "M0 0 L10 5 L0 10 Z", fill: "#9c988f" }, mk);
+        function ar(d) { return el("path", { d: d, stroke: "#9c988f", "stroke-width": 2.5, fill: "none", "marker-end": "url(#ah)" }, lp); }
+        var A = [
+          ar("M262 226 L299 226"), ar("M501 226 L538 226"), ar("M740 226 L777 226"), ar("M979 226 L1016 226"),
+          ar("M1118 294 L1118 398"),
+          ar("M1018 468 L981 468"), ar("M779 468 L742 468"), ar("M540 468 L503 468"), ar("M301 468 L264 468"),
+          ar("M162 400 L162 296"),
+        ];
+
+        /* ---------- 5：點的位置 ---------- */
+        function dots(id, seed, color) {
+          var r = W1415.seeded(seed), host = document.getElementById(id);
+          for (var i = 0; i < 6; i++) {
+            var d = document.createElement("div");
+            d.className = "dt";
+            d.style.left = (20 + r() * 198) + "px"; d.style.top = (20 + r() * 98) + "px"; d.style.background = color;
+            host.appendChild(d);
+          }
+        }
+        dots("bA", 7, "#ff6b5e"); dots("bB", 1234, "#ff6b5e");   /* 示意：兩次結果不同 */
+        dots("gA", 42, "#5fc48a"); dots("gB", 42, "#5fc48a");     /* 同一個種子：兩次完全相同 */
+
+        /* ---------- 3：preview 拖時間軸（用外掛 render，任意 seek 都正確） ---------- */
+        var shotEnds = [3, 8, 20, 26, 30];
+        var shots = ["#sh1", "#sh2", "#sh3", "#sh4", "#sh5"].map(function (s) { return document.querySelector(s); });
+        var ph = document.getElementById("ph"), tRead = document.getElementById("tRead");
+        function showAt(t) {
+          ph.style.left = (1072 * t / 30) + "px";
+          tRead.textContent = t.toFixed(1);
+          var k = 0; while (k < 4 && t >= shotEnds[k]) k++;
+          shots.forEach(function (s, i) { s.style.opacity = i === k ? 1 : 0; });
+        }
+        showAt(0);
+        gsap.registerPlugin({
+          name: "scrub",
+          init: function (target, v) { this._a = +v.from; this._b = +v.to; return true; },
+          render: function (ratio, data) { showAt(data._a + (data._b - data._a) * ratio); },
+        });
+        var proxy = {};
+
+        /* ---------- 時間軸 ---------- */
+        inn(0.3, "#title", 0.8, { from: { y: 0, filter: "blur(8px)" }, to: { filter: "blur(0px)" } });
+        inn(1.1, "#sub", 0.6);
+        out(3.0, ["#title", "#sub"], 0.35);
+
+        // 1（3.4–11.6）
+        inn(3.6, "#s1h", 0.6);
+        var order = ["#n1", "#n2", "#n3", "#n4", "#n5", "#n6", "#n7", "#n8", "#n9", "#nx"];
+        order.forEach(function (n, i) {
+          var t = 4.1 + i * 0.52;
+          inn(t, n, 0.4, { from: { y: 10 } });
+          if (A[i]) tl.fromTo(A[i], { opacity: 0 }, { opacity: 1, duration: 0.25 }, t + 0.35);
+        });
+        inn(9.6, "#s1n", 0.5);
+        out(11.2, "#s1 > *", 0.35);
+
+        // 2（11.6–18.6）
+        inn(11.8, "#s2h", 0.6);
+        tl.fromTo("#code", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 12.2);
+        tl.fromTo(["#ruler", "#s2 .rt"], { opacity: 0 }, { opacity: 1, duration: 0.4 }, 12.6);
+        tl.fromTo("#rwin", { opacity: 0, scaleX: 0 }, { opacity: 1, scaleX: 1, duration: 0.5, ease: "power2.out" }, 13.0);
+        tl.to("#cs", { backgroundColor: "rgba(255,122,26,0.25)", duration: 0.3 }, 13.4);
+        inn(13.4, "#an1", 0.5, { from: { x: 14, y: 0 } });
+        tl.to("#cd", { backgroundColor: "rgba(255,122,26,0.25)", duration: 0.3 }, 14.8);
+        inn(14.8, "#an2", 0.5, { from: { x: 14, y: 0 } });
+        tl.to("#cp", { backgroundColor: "rgba(255,122,26,0.25)", duration: 0.3 }, 16.2);
+        inn(16.2, "#an3", 0.5, { from: { x: 14, y: 0 } });
+        out(18.2, "#s2 > *", 0.35);
+
+        // 3（18.6–24.8）
+        inn(18.8, "#s3h", 0.6);
+        inn(19.2, "#lint", 0.4);
+        tl.fromTo("#lt1", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 19.8);
+        inn(20.2, "#studio", 0.5);
+        tl.to(proxy, { scrub: { from: 0, to: 30 }, duration: 2.0, ease: "power1.inOut" }, 20.9);
+        tl.to(proxy, { scrub: { from: 30, to: 14 }, duration: 0.9, ease: "power2.out" }, 23.1);
+        out(24.4, "#s3 > *", 0.35);
+
+        // 4（24.8–31.8）
+        inn(25.0, "#s4h", 0.6);
+        inn(25.4, "#chk", 0.5);
+        tl.fromTo("#chk .ck", { opacity: 0, x: -10 }, { opacity: 1, x: 0, duration: 0.3, stagger: 0.4 }, 25.8);
+        tl.fromTo("#term", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 27.4);
+        tl.fromTo("#term .tl", { opacity: 0 }, { opacity: 1, duration: 0.2, stagger: 0.35 }, 27.6);
+        inn(29.8, "#use", 0.5);
+        out(31.4, "#s4 > *", 0.35);
+
+        // 5（31.8–38.4）
+        inn(32.0, "#s5h", 0.6);
+        inn(32.5, "#pb", 0.5);
+        tl.fromTo("#bB .dt", { scale: 0 }, { scale: 1, duration: 0.3, stagger: 0.05 }, 33.3);
+        inn(34.2, "#pg", 0.5);
+        tl.fromTo("#gB .dt", { scale: 0 }, { scale: 1, duration: 0.3, stagger: 0.05 }, 35.0);
+        inn(35.9, "#s5n", 0.5);
+        out(38.0, "#s5 > *", 0.35);
+
+        // 6（38.4–44.2）
+        inn(38.6, "#s6h", 0.6);
+        tl.fromTo("#ph916", { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.5 }, 39.0);
+        inn(39.0, "#sizeLab", 0.4);
+        tl.fromTo(["#uzT", "#dT"], { opacity: 0 }, { opacity: 1, duration: 0.3 }, 39.5);
+        inn(39.5, "#sr1", 0.4, { from: { x: 12, y: 0 } });
+        tl.fromTo(["#uzB", "#dB"], { opacity: 0 }, { opacity: 1, duration: 0.3 }, 40.1);
+        inn(40.1, "#sr2", 0.4, { from: { x: 12, y: 0 } });
+        tl.fromTo(["#uzL", "#uzR", "#dS"], { opacity: 0 }, { opacity: 1, duration: 0.3 }, 40.7);
+        inn(40.7, "#sr3", 0.4, { from: { x: 12, y: 0 } });
+        tl.fromTo("#safeBox", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 41.3);
+        inn(41.6, ["#rec", "#rec2"], 0.4);
+        out(43.8, "#s6 > *", 0.35);
+
+        // 7（44.2–48）
+        tl.fromTo("#fin", { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.6, ease: "power3.out" }, 44.4);
+        tl.fromTo("#fin .b", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5 }, 45.0);
+
+        window.__timelines = window.__timelines || {};
+        window.__timelines["w1415-3"] = tl;
+      })();
+    </script>
+  </body>
+</html>

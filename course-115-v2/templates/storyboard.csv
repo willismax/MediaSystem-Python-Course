@@ -1,0 +1,6 @@
+shot_id,start,end,visual,voice,text,audio,asset_ids,transition,notes
+S01,0,3,,,,,,cut,Hook
+S02,3,8,,,,,,cut,Context
+S03,8,20,,,,,,cut,Process
+S04,20,26,,,,,,cut,Result
+S05,26,30,,,,,,fade,Close

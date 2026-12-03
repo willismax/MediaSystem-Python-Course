@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><link rel="stylesheet" href="mock.css">
+<style>
+.map { position: relative; height: 380px; margin: 0 16px; border-radius: 18px; overflow: hidden; background: #E7EEF6; border: 1px solid #D5DCE7; }
+.road { position: absolute; background: #fff; }
+.bld { position: absolute; background: #CBD5E3; border-radius: 10px; display: flex; align-items: flex-start; justify-content: flex-start; padding: 6px 9px; font-size: 13px; font-weight: 700; color: #3B4558; }
+.pin { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 4px; padding: 3px 9px 3px 5px; border-radius: 999px; background: #fff; font-size: 13px; font-weight: 900; box-shadow: 0 2px 6px rgba(23,32,51,.18); white-space: nowrap; }
+.pin .dot { width: 14px; height: 14px; }
+.me { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #2563EB; border: 3px solid #fff; box-shadow: 0 0 0 8px rgba(37,99,235,.18); transform: translate(-50%,-50%); }
+.legend { display: flex; gap: 18px; padding: 10px 20px 0; font-size: 14px; color: #3B4558; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 22px; background: #fff; border-radius: 20px 20px 0 0; padding: 14px 16px 14px; box-shadow: 0 -4px 14px rgba(23,32,51,.08); }
+.sheet .t { font-size: 19px; font-weight: 900; } .sheet .t b { color: #12924A; font-size: 24px; }
+.sheet .s { font-size: 13px; color: #5B6577; margin: 2px 0 10px; }
+</style></head><body>
+<div class="status"><span>14:05</span><span>● ● ●</span></div>
+<div class="bar"><div class="logo"></div><h1>空教室雷達</h1><span class="now">現在 <b>14:05</b></span></div>
+<div class="chips"><span class="chip on">地圖</span><span class="chip">清單</span><span class="chip">篩選</span></div>
+<div class="map">
+  <div class="road" style="left:0;right:0;top:178px;height:22px"></div>
+  <div class="road" style="top:0;bottom:0;left:160px;width:22px"></div>
+  <div class="bld" style="left:14px;top:16px;width:132px;height:146px">A 棟 教學館</div>
+  <div class="bld" style="left:196px;top:16px;width:118px;height:146px">B 棟 工程館</div>
+  <div class="bld" style="left:14px;top:216px;width:132px;height:148px">C 棟 圖資館</div>
+  <div class="bld" style="left:196px;top:216px;width:118px;height:148px">D 棟 實驗館</div>
+  <div class="pin free" style="left:70px;top:70px"><span class="dot bg-free"></span>A305</div>
+  <div class="pin busy" style="left:96px;top:124px"><span class="dot bg-busy"></span>A118</div>
+  <div class="pin free" style="left:256px;top:66px"><span class="dot bg-free"></span>B210</div>
+  <div class="pin busy" style="left:262px;top:122px"><span class="dot bg-busy"></span>B101</div>
+  <div class="pin free" style="left:70px;top:272px"><span class="dot bg-free"></span>C402</div>
+  <div class="pin free" style="left:96px;top:326px"><span class="dot bg-free"></span>C206</div>
+  <div class="pin busy" style="left:256px;top:276px"><span class="dot bg-busy"></span>D303</div>
+  <div class="me" style="left:171px;top:189px"></div>
+</div>
+<div class="legend"><span><span class="dot bg-free"></span> 空著</span><span><span class="dot bg-busy"></span> 上課中</span><span style="margin-left:auto;color:#5B6577">藍點＝你的位置</span></div>
+<div class="sheet"><div class="t">附近有 <b>4</b> 間空教室</div><div class="s">依學校公開課表推算・每 5 分鐘更新</div><div class="btn">看清單</div></div>
+<div class="mock">示意畫面 MOCKUP・虛構校園資料</div>
+</body></html>

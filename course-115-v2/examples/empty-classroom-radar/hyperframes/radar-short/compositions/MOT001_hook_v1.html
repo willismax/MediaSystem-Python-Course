@@ -1,0 +1,44 @@
+<!-- MOT001｜分鏡 S01 Hook（0–3 s）：雷達掃描＋大問句。第 0 格就看得到問句（也是縮圖）。 -->
+<template>
+  <style>
+    @font-face { font-family: "Noto Sans TC"; font-weight: 500; src: url("assets/fonts/FONT001_NotoSansTC-500-subset_v1.woff2") format("woff2"); }
+    @font-face { font-family: "Noto Sans TC"; font-weight: 900; src: url("assets/fonts/FONT002_NotoSansTC-900-subset_v1.woff2") format("woff2"); }
+    #root { position: absolute; inset: 0; background: transparent; font-family: "Noto Sans TC", sans-serif; color: #172033; overflow: hidden; }
+    #h-radar { position: absolute; left: 220px; top: 180px; width: 280px; height: 280px; }
+    .h-line { position: absolute; left: 64px; width: 592px; text-align: center; white-space: nowrap; }
+    #h-l1 { top: 478px; font-size: 56px; font-weight: 500; color: #5B6577; }
+    #h-l2 { top: 552px; font-size: 96px; font-weight: 900; line-height: 1.2; }
+    #h-l3 { top: 670px; font-size: 92px; font-weight: 900; line-height: 1.2; }
+    #h-hl { position: relative; display: inline-block; color: #12924A; isolation: isolate; }
+    #h-under { position: absolute; left: 0; right: 0; bottom: 6px; height: 16px; border-radius: 8px; background: #FFC53D; z-index: -1; transform-origin: left center; }
+  </style>
+  <div id="root" data-composition-id="hook" data-width="720" data-height="1280">
+    <svg id="h-radar" viewBox="0 0 280 280">
+      <circle cx="140" cy="140" r="132" fill="#E4ECFB" />
+      <circle cx="140" cy="140" r="132" fill="none" stroke="#2563EB" stroke-width="4" />
+      <circle cx="140" cy="140" r="88" fill="none" stroke="#9DB8F2" stroke-width="3" />
+      <circle cx="140" cy="140" r="44" fill="none" stroke="#9DB8F2" stroke-width="3" />
+      <path id="h-sweep" d="M140 140 L140 8 A132 132 0 0 1 254 74 Z" fill="#2563EB" opacity="0.35" />
+      <circle id="h-b1" cx="196" cy="86" r="13" fill="#16A34A" />
+      <circle id="h-b2" cx="92" cy="190" r="13" fill="#16A34A" />
+      <circle id="h-b3" cx="200" cy="200" r="11" fill="#E5484D" />
+      <circle cx="140" cy="140" r="10" fill="#FFC53D" />
+    </svg>
+    <p class="h-line" id="h-l1">下課了，</p>
+    <p class="h-line" id="h-l2">哪間教室</p>
+    <p class="h-line" id="h-l3"><span id="h-hl">現在<span id="h-under"></span></span>能讀書？</p>
+  </div>
+  <script>
+    (function () {
+      var tl = gsap.timeline({ paused: true });
+      // 第 0 格就是完整問句；只讓雷達轉、綠點亮、底線畫出來
+      tl.fromTo("#h-sweep", { rotation: 0, svgOrigin: "140 140" }, { rotation: 540, svgOrigin: "140 140", duration: 3, ease: "none" }, 0);
+      tl.fromTo(["#h-b1", "#h-b2"], { scale: 0, transformOrigin: "50% 50%" },
+        { scale: 1, duration: 0.35, ease: "back.out(3)", stagger: 0.5 }, 0.5);
+      tl.fromTo("#h-b3", { scale: 0, transformOrigin: "50% 50%" }, { scale: 1, duration: 0.3, ease: "back.out(3)" }, 1.2);
+      tl.fromTo("#h-under", { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: "power2.out" }, 0.6);
+      tl.fromTo(["#h-l2", "#h-l3"], { scale: 1.04 }, { scale: 1, duration: 3, ease: "power1.out" }, 0);
+      window.__timelines["hook"] = tl;
+    })();
+  </script>
+</template>

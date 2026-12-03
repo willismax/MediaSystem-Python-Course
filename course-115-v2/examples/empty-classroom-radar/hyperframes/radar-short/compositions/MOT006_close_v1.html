@@ -1,0 +1,49 @@
+<!-- MOT006｜分鏡 S06 Close（26–30 s）：App 名稱＋一句話價值＋行動呼籲＋AI 揭露。元素依序淡入。 -->
+<template>
+  <style>
+    @font-face { font-family: "Noto Sans TC"; font-weight: 500; src: url("assets/fonts/FONT001_NotoSansTC-500-subset_v1.woff2") format("woff2"); }
+    @font-face { font-family: "Noto Sans TC"; font-weight: 900; src: url("assets/fonts/FONT002_NotoSansTC-900-subset_v1.woff2") format("woff2"); }
+    #root { position: absolute; inset: 0; background: transparent; font-family: "Noto Sans TC", sans-serif; color: #172033; overflow: hidden; }
+    .e-c { position: absolute; left: 64px; width: 592px; text-align: center; white-space: nowrap; }
+    #e-logo { position: absolute; left: 280px; top: 200px; width: 160px; height: 160px; border-radius: 40px; background: #2563EB; box-shadow: 0 14px 30px rgba(37, 99, 235, 0.3); }
+    #e-logo svg { position: absolute; inset: 0; }
+    #e-name { top: 386px; font-size: 92px; font-weight: 900; letter-spacing: 0.04em; }
+    #e-tag { top: 516px; font-size: 36px; font-weight: 500; }
+    #e-tag b { font-weight: 900; color: #12924A; }
+    #e-ctarow { top: 596px; }
+    #e-cta { display: inline-block; font-size: 36px; font-weight: 900; color: #fff; background: #172033; border-radius: 999px; padding: 12px 36px; }
+    #e-cta span { color: #FFC53D; }
+    #e-ai { top: 718px; font-size: 26px; font-weight: 500; color: #3B4558; }
+    #e-fic { top: 760px; font-size: 22px; font-weight: 500; color: #5B6577; }
+  </style>
+  <div id="root" data-composition-id="closing" data-width="720" data-height="1280">
+    <div id="e-logo">
+      <svg viewBox="0 0 160 160">
+        <circle cx="80" cy="80" r="52" fill="none" stroke="#fff" stroke-width="8" />
+        <circle cx="80" cy="80" r="28" fill="none" stroke="#9DB8F2" stroke-width="5" />
+        <path id="e-sweep" d="M80 80 L80 28 A52 52 0 0 1 125 54 Z" fill="#fff" opacity="0.45" />
+        <circle cx="80" cy="80" r="11" fill="#FFC53D" />
+        <circle cx="112" cy="58" r="8" fill="#5FE08F" />
+      </svg>
+    </div>
+    <h1 class="e-c" id="e-name">空教室雷達</h1>
+    <p class="e-c" id="e-tag"><b>30 秒內</b>，找到現在能用的空教室</p>
+    <p class="e-c" id="e-ctarow"><span id="e-cta">期末展示攤位 <span>B3</span> 現場試用</span></p>
+    <p class="e-c" id="e-ai">本片部分動態圖像由 AI 協助製作</p>
+    <p class="e-c" id="e-fic">示範專題：校園、介面與數據皆為虛構</p>
+  </div>
+  <script>
+    (function () {
+      var tl = gsap.timeline({ paused: true });
+      var H = RADAR.helpers(tl);
+      // 分鏡表的 fade：上一鏡切掉後，這一鏡的元素依序淡入
+      tl.fromTo("#e-logo", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: "back.out(2)" }, 0.15);
+      tl.fromTo("#e-sweep", { rotation: 0, svgOrigin: "80 80" }, { rotation: 360, svgOrigin: "80 80", duration: 3.8, ease: "none" }, 0.2);
+      H.inn(0.4, "#e-name", 0.5);
+      H.inn(0.8, "#e-tag", 0.45);
+      H.inn(1.3, "#e-ctarow", 0.45);
+      H.inn(1.7, ["#e-ai", "#e-fic"], 0.4);
+      window.__timelines["closing"] = tl;
+    })();
+  </script>
+</template>

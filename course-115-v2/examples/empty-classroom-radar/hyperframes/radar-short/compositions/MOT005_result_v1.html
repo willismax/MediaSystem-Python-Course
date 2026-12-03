@@ -1,0 +1,46 @@
+<!-- MOT005｜分鏡 S05 Result（20–26 s）：「28 秒」數字跳動＋原本 vs. 用雷達的長條比較（長度依實際比例）。 -->
+<template>
+  <style>
+    @font-face { font-family: "Noto Sans TC"; font-weight: 500; src: url("assets/fonts/FONT001_NotoSansTC-500-subset_v1.woff2") format("woff2"); }
+    @font-face { font-family: "Noto Sans TC"; font-weight: 900; src: url("assets/fonts/FONT002_NotoSansTC-900-subset_v1.woff2") format("woff2"); }
+    #root { position: absolute; inset: 0; background: transparent; font-family: "Noto Sans TC", sans-serif; color: #172033; overflow: hidden; }
+    .r-c { position: absolute; left: 64px; width: 592px; text-align: center; white-space: nowrap; }
+    #r-k1 { top: 180px; font-size: 38px; font-weight: 500; color: #5B6577; }
+    #r-k2 { top: 236px; font-size: 52px; font-weight: 900; }
+    #r-big { top: 300px; height: 260px; font-size: 0; line-height: 260px; }
+    #r-num { font-size: 250px; font-weight: 900; color: #16A34A; letter-spacing: -0.02em; }
+    #r-unit { font-size: 96px; font-weight: 900; color: #16A34A; margin-left: 8px; }
+    #r-k3 { top: 566px; font-size: 54px; font-weight: 900; }
+    .r-row { position: absolute; left: 64px; width: 592px; height: 44px; display: flex; align-items: center; gap: 14px; white-space: nowrap; }
+    .r-row .lab { width: 104px; font-size: 28px; font-weight: 900; text-align: right; flex: none; }
+    .r-row .bar { height: 30px; border-radius: 8px; flex: none; transform-origin: left center; }
+    .r-row .val { font-size: 28px; font-weight: 900; }
+    #r-note { top: 768px; font-size: 22px; font-weight: 500; color: #5B6577; }
+  </style>
+  <div id="root" data-composition-id="result" data-width="720" data-height="1280">
+    <p class="r-c" id="r-k1">試用的 8 位同學</p>
+    <p class="r-c" id="r-k2">平均只要</p>
+    <p class="r-c" id="r-big"><span id="r-num">0</span><span id="r-unit">秒</span></p>
+    <p class="r-c" id="r-k3">就找到空教室</p>
+    <!-- 長條依實際比例：390 秒 → 330 px；28 秒 → 24 px -->
+    <div class="r-row" id="r-row1" style="top:658px"><span class="lab">原本</span><span class="bar" id="r-bar1" style="width:330px;background:#E5484D"></span><span class="val" style="color:#D93D42">6 分半</span></div>
+    <div class="r-row" id="r-row2" style="top:712px"><span class="lab">用雷達</span><span class="bar" id="r-bar2" style="width:24px;background:#16A34A"></span><span class="val" style="color:#12924A">28 秒</span></div>
+    <p class="r-c" id="r-note">8 人試用、32 人訪問皆為虛構示範數據</p>
+  </div>
+  <script>
+    (function () {
+      var tl = gsap.timeline({ paused: true });
+      var H = RADAR.helpers(tl);
+      H.inn(0.05, "#r-k1", 0.4);
+      H.inn(0.35, "#r-k2", 0.4);
+      H.inn(0.6, "#r-big", 0.4, { scale: 0.85, y: 0 });
+      H.count(document.getElementById("r-num"), 0.7, 0, 28, 1.4, 0);
+      H.inn(2.1, "#r-k3", 0.45);
+      H.inn(2.8, ["#r-row1", "#r-row2"], 0.4);
+      tl.fromTo("#r-bar1", { scaleX: 0 }, { scaleX: 1, duration: 0.9, ease: "power2.out" }, 3.0);
+      tl.fromTo("#r-bar2", { scaleX: 0 }, { scaleX: 1, duration: 0.3, ease: "power2.out" }, 3.3);
+      H.inn(3.1, "#r-note", 0.4);
+      window.__timelines["result"] = tl;
+    })();
+  </script>
+</template>

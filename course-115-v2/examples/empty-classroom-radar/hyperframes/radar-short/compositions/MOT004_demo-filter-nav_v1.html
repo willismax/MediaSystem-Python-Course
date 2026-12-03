@@ -1,0 +1,52 @@
+<!-- MOT004｜分鏡 S04 Process 後半（14–20 s）：Demo 步驟 3–4。
+     IMG003 篩選清單：先標出篩選條件，再推近到 A305 的「導航」按鈕。截圖是示意畫面（mockup）。 -->
+<template>
+  <style>
+    @font-face { font-family: "Noto Sans TC"; font-weight: 500; src: url("assets/fonts/FONT001_NotoSansTC-500-subset_v1.woff2") format("woff2"); }
+    @font-face { font-family: "Noto Sans TC"; font-weight: 900; src: url("assets/fonts/FONT002_NotoSansTC-900-subset_v1.woff2") format("woff2"); }
+    #root { position: absolute; inset: 0; background: transparent; font-family: "Noto Sans TC", sans-serif; color: #172033; overflow: hidden; }
+    .b-step { position: absolute; left: 64px; width: 592px; top: 176px; height: 76px; display: flex; align-items: center; justify-content: center; gap: 16px; white-space: nowrap; font-size: 44px; font-weight: 900; }
+    .b-step .n { width: 64px; height: 64px; border-radius: 50%; background: #2563EB; color: #fff; font-size: 38px; display: flex; align-items: center; justify-content: center; flex: none; }
+    #b-card { position: absolute; left: 64px; top: 272px; width: 592px; height: 528px; border-radius: 28px; overflow: hidden; background: #fff; border: 3px solid #172033; box-shadow: 0 14px 36px rgba(23, 32, 51, 0.16); }
+    .b-view { position: absolute; left: 0; top: 0; width: 720px; height: 1280px; }
+    .b-view img { position: absolute; left: 0; top: 0; width: 720px; height: 1280px; }
+    .ring { position: absolute; border: 7px solid #FFC53D; border-radius: 22px; box-shadow: 0 0 0 6px rgba(255, 197, 61, 0.3); }
+    #b-tap { position: absolute; left: 568px; top: 384px; width: 80px; height: 80px; border-radius: 50%; background: rgba(37, 99, 235, 0.35); }
+    #b-pillrow { position: absolute; left: 0; right: 0; top: 432px; text-align: center; }
+    #b-pill { display: inline-block; white-space: nowrap; font-size: 34px; font-weight: 900; color: #fff; background: #16A34A; border-radius: 999px; padding: 10px 30px; box-shadow: 0 8px 20px rgba(22, 163, 74, 0.35); }
+  </style>
+  <div id="root" data-composition-id="demob" data-width="720" data-height="1280">
+    <div class="b-step" id="b-s3"><span class="n">3</span><span>篩選：有插座的教室</span></div>
+    <div class="b-step" id="b-s4"><span class="n">4</span><span>按導航，直接走過去</span></div>
+    <div id="b-card">
+      <div class="b-view" id="b-v3">
+        <img src="assets/img/IMG003_filter-list_v1.png" alt="篩選後的教室清單（示意）" />
+        <div class="ring" id="b-r1" style="left:22px;top:182px;width:416px;height:90px"></div>
+        <div class="ring" id="b-r2" style="left:20px;top:282px;width:404px;height:66px"></div>
+        <div class="ring" id="b-r3" style="left:546px;top:380px;width:124px;height:88px"></div>
+        <div id="b-tap"></div>
+      </div>
+      <div id="b-pillrow"><span id="b-pill">A305・步行 2 分鐘就到</span></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var tl = gsap.timeline({ paused: true });
+      var H = RADAR.helpers(tl);
+      var W = 592;
+      // 步驟 3（0–3 s）：篩選條件與結果
+      H.inn(0, "#b-s3", 0.4);
+      tl.fromTo("#b-v3", H.shot("#b-v3", W, 0, 150, 720), Object.assign(H.shot("#b-v3", W, 0, 180, 700), { duration: 2.8, ease: "sine.inOut" }), 0);
+      tl.fromTo("#b-r1", { opacity: 0, scale: 1.2 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 0.5);
+      tl.fromTo("#b-r2", { opacity: 0, scale: 1.1 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 1.4);
+      H.out(2.8, ["#b-s3", "#b-r1", "#b-r2"], 0.2);
+      // 步驟 4（3–6 s）：推近 A305，點「導航」
+      H.inn(3.0, "#b-s4", 0.4);
+      tl.to("#b-v3", Object.assign(H.shot("#b-v3", W, 40, 330, 640), { duration: 1.0, ease: "power2.inOut" }), 3.0);
+      tl.fromTo("#b-r3", { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 3.5);
+      tl.fromTo("#b-tap", { opacity: 0.9, scale: 0.2 }, { opacity: 0, scale: 1.8, duration: 0.6, ease: "power2.out" }, 3.8);
+      tl.fromTo("#b-pill", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4, ease: "back.out(2)" }, 4.0);
+      window.__timelines["demob"] = tl;
+    })();
+  </script>
+</template>
