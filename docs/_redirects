@@ -1,0 +1,5 @@
+# Cloudflare Pages 用（GitHub Pages 會忽略這個檔案）
+# docs/slides 是用 /MediaSystem-Python-Course/slides/ 為根路徑建置的，
+# 在 Cloudflare（網域根目錄）直接開會是空白頁，所以轉到 GitHub Pages 那一份。
+/slides     https://willismax.github.io/MediaSystem-Python-Course/slides/        302
+/slides/*   https://willismax.github.io/MediaSystem-Python-Course/slides/:splat  302

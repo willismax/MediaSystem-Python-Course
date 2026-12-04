@@ -1,0 +1,6 @@
+node_modules
+dist
+.DS_Store
+# open-slide 的 Claude Code skills 用 `npm run sync:skills` 重新產生
+.claude/skills
+.agents
