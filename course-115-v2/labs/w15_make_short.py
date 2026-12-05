@@ -1,7 +1,7 @@
 """W15：用 MoviePy 將圖片、旁白與字幕合成直式短影音。"""
 
 from pathlib import Path
-from moviepy import AudioFileClip, ImageClip, TextClip, CompositeVideoClip, concatenate_videoclips
+from moviepy import AudioFileClip, ColorClip, ImageClip, TextClip, CompositeVideoClip, concatenate_videoclips
 
 
 WIDTH, HEIGHT, FPS = 720, 1280, 30
@@ -23,10 +23,11 @@ def main() -> None:
     seconds = audio.duration / len(images)
     scenes = []
     for index, path in enumerate(images, start=1):
-        background = ImageClip(color=(18, 20, 28), size=(WIDTH, HEIGHT)).with_duration(seconds)
+        background = ColorClip(size=(WIDTH, HEIGHT), color=(18, 20, 28)).with_duration(seconds)
         image = fit_vertical(path, seconds)
         label = TextClip(
-            text=f"Scene {index}", font_size=42, color="white", method="caption", size=(620, None)
+            text=f"Scene {index}", font_size=42, color="white", method="caption", size=(620, None),
+            margin=(0, 12),  # MoviePy 2.x 自動算高度時會切掉字的下緣，上下各留 12 px
         ).with_duration(seconds).with_position(("center", 1080))
         scenes.append(CompositeVideoClip([background, image, label], size=(WIDTH, HEIGHT)))
 
