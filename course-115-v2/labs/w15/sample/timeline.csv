@@ -1,0 +1,6 @@
+shot_id,start,end,asset,fit,kenburns,title,voice
+S1,0,4.5,image/PHOTO001_rocket_v1.jpg,blur,in,期末衝刺,期末衝刺，倒數開始。
+S2,4.5,9.5,image/PHOTO002_coffee_v1.jpg,cover,in,先準備咖啡,第一步，準備好一杯咖啡。
+S3,9.5,17.5,image/IMG001_map-screen_v1.png,contain,none,,第二步，打開空教室雷達，找一間能讀書的教室。
+S4,17.5,23.5,image/PHOTO003_cat_v1.jpg,cover,out,顧好你的鍵盤,第三步，別讓貓坐上你的鍵盤。
+S5,23.5,27,color:#ff7a1a,none,none,Demo Day 見！,期末展示，見！

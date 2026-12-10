@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1280, height=720" />
+    <title>W15-1 時間軸是合成的核心</title>
+    <script src="assets/vendor/gsap.min.js"></script>
+    <script src="assets/w15-common.js"></script>
+    <style>
+      @font-face { font-family: "Noto Sans TC"; font-weight: 500; src: url("assets/fonts/NotoSansTC-500-subset.woff2") format("woff2"); }
+      @font-face { font-family: "Noto Sans TC"; font-weight: 900; src: url("assets/fonts/NotoSansTC-900-subset.woff2") format("woff2"); }
+      @font-face { font-family: "JetBrains Mono"; font-weight: 500; src: url("assets/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2"); }
+      @font-face { font-family: "JetBrains Mono"; font-weight: 700; src: url("assets/fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2"); }
+      :root {
+        --bg: #121212; --surface: #1b1b1a; --line: #33322f; --text: #f2f0ea;
+        --muted: #9c988f; --accent: #ff7a1a; --good: #5fc48a; --bad: #ff6b5e; --blue: #4c8dff; --violet: #b06cff; --yellow: #e0b100;
+        --sans: "Noto Sans TC", sans-serif;
+        --mono: "JetBrains Mono", "Noto Sans TC", monospace;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1280px; height: 720px; overflow: hidden; background: var(--bg); }
+      #root { position: relative; width: 1280px; height: 720px; font-family: var(--sans); font-weight: 500; color: var(--text); }
+      .scene { position: absolute; inset: 0; }
+      #bg { background: var(--bg); }
+      .corner { position: absolute; left: 40px; top: 26px; display: flex; gap: 10px; align-items: center; font-size: 18px; color: var(--muted); letter-spacing: 0.04em; }
+      .corner .num { font-family: var(--mono); font-weight: 700; color: var(--accent); border: 1.5px solid var(--accent); border-radius: 6px; padding: 0 8px; font-size: 16px; line-height: 24px; }
+      .head { position: absolute; left: 64px; top: 72px; display: flex; align-items: center; gap: 18px; font-size: 40px; font-weight: 900; line-height: 1.2; white-space: nowrap; }
+      .badge { width: 52px; height: 52px; border-radius: 12px; background: var(--accent); color: #121212; font-family: var(--mono); font-weight: 700; font-size: 30px; display: flex; align-items: center; justify-content: center; flex: none; }
+      .card { position: absolute; background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 14px 24px; }
+      .note { font-size: 22px; color: var(--muted); }
+      code, .mono { font-family: var(--mono); font-weight: 500; }
+      .good { color: var(--good); } .bad { color: var(--bad); } .acc { color: var(--accent); } .muted { color: var(--muted); }
+      b { font-weight: 900; }
+      #title { position: absolute; left: 64px; top: 230px; font-size: 64px; font-weight: 900; white-space: nowrap; }
+      #sub { position: absolute; left: 68px; top: 334px; font-size: 28px; color: var(--muted); }
+      .rule { position: absolute; left: 64px; right: 64px; height: 196px; background: var(--surface); border: 1.5px solid var(--line); border-left: 6px solid var(--accent); border-radius: 18px; padding: 30px 34px; }
+      .rule .m { font-size: 40px; font-weight: 900; white-space: nowrap; }
+      .rule .d { font-size: 24px; color: var(--muted); margin-top: 14px; white-space: nowrap; }
+      .code { font-family: var(--mono); font-size: 21px; line-height: 34px; white-space: pre; background: #0c0c0b; border: 1.5px solid var(--line); border-radius: 14px; padding: 16px 22px; position: absolute; }
+      /* 1 分鏡表 → 時間軸 */
+      #tb { position: absolute; left: 64px; top: 146px; width: 1152px; border: 1.5px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); }
+      #tb .tr { display: flex; height: 36px; align-items: center; border-top: 1px solid var(--line); white-space: nowrap; font-size: 19px; }
+      #tb .tr.th { border-top: none; background: #232321; height: 32px; }
+      #tb .th span { font-family: var(--mono); font-weight: 700; font-size: 15px; color: var(--muted); }
+      #tb span { padding: 0 12px; }
+      #tb .c1 { width: 110px; font-family: var(--mono); font-weight: 700; color: var(--accent); }
+      #tb .c2, #tb .c3 { width: 90px; font-family: var(--mono); font-weight: 700; text-align: right; }
+      #tb .c4 { width: 420px; font-family: var(--mono); color: var(--muted); font-size: 17px; }
+      #tb .c5 { width: 200px; }
+      #tb .c6 { width: 160px; font-family: var(--mono); color: var(--muted); font-size: 17px; }
+      #lanes { position: absolute; left: 64px; top: 384px; width: 1152px; height: 236px; }
+      .ln { position: absolute; left: 0; width: 1152px; height: 34px; }
+      .ln .lb { position: absolute; left: 0; width: 104px; top: 0; line-height: 34px; font-size: 18px; color: var(--muted); white-space: nowrap; }
+      .ln .tr2 { position: absolute; left: 112px; right: 0; top: 0; height: 34px; background: #1b1b1a; border-radius: 8px; }
+      .bar { position: absolute; top: 3px; height: 28px; border-radius: 6px; font-family: var(--mono); font-weight: 700; font-size: 15px; line-height: 28px; padding: 0 8px; white-space: nowrap; overflow: hidden; transform-origin: left center; color: #121212; }
+      .b-shot { background: #9c988f; } .b-clr { background: var(--accent); } .b-ttl { background: #f2f0ea; font-family: var(--sans); font-weight: 900; }
+      .b-vo { background: rgba(76,141,255,.85); } .b-bgm { background: rgba(95,196,138,.75); font-family: var(--sans); }
+      #ticks { position: absolute; left: 176px; top: 590px; width: 1040px; height: 24px; }
+      #ticks span { position: absolute; transform: translateX(-50%); font-family: var(--mono); font-size: 15px; color: var(--muted); }
+      #playhead { position: absolute; left: 176px; top: 378px; width: 3px; height: 210px; background: var(--bad); border-radius: 2px; }
+      #total { position: absolute; right: 64px; top: 628px; font-size: 26px; white-space: nowrap; }
+      #total .n { font-family: var(--mono); font-weight: 700; color: var(--accent); }
+      .rowhl { position: absolute; left: 64px; width: 1152px; height: 36px; border: 2.5px solid var(--accent); border-radius: 8px; }
+
+      /* 2 Layer */
+      #stack { position: absolute; left: 110px; top: 158px; width: 520px; height: 520px; }
+      .ly { position: absolute; left: 150px; top: 50px; width: 230px; height: 409px; border-radius: 14px; overflow: hidden; border: 2px solid var(--line); }
+      #ly0 { background: #000; }
+      #ly0 img { width: 100%; height: 100%; object-fit: cover; }
+      #ly1, #ly2 { background: rgba(255,255,255,0.04); border: 2px dashed #6c6a64; }
+      #ly1 .t { position: absolute; left: 0; right: 0; top: 60px; text-align: center; font-size: 24px; font-weight: 900; color: #fff; text-shadow: 0 0 4px #000, 0 0 2px #000; }
+      #ly2 .s { position: absolute; left: 14px; right: 14px; bottom: 104px; text-align: center; font-size: 14px; font-weight: 900; color: #fff; background: rgba(0,0,0,.6); padding: 3px 4px; }
+      .lyl { position: absolute; font-family: var(--mono); font-weight: 700; font-size: 18px; white-space: nowrap; }
+      #code2 { left: 660px; top: 176px; width: 556px; }
+      #n2 { position: absolute; left: 660px; top: 470px; width: 556px; }
+
+      /* 3 Cover / Contain */
+      #orig { position: absolute; left: 64px; top: 196px; width: 320px; }
+      #orig img { width: 320px; height: 213.5px; display: block; border-radius: 10px; border: 2px solid var(--line); }
+      #orig .cap { font-family: var(--mono); font-size: 20px; color: var(--muted); margin-top: 10px; }
+      .phone { position: absolute; top: 158px; width: 216px; height: 384px; border-radius: 18px; border: 5px solid #2a2a28; overflow: hidden; background: #121212; }
+      .phone img { position: absolute; inset: 0; width: 100%; height: 100%; }
+      #ph1 img { object-fit: cover; } #ph2 img { object-fit: contain; }
+      .ptag { position: absolute; top: 556px; width: 340px; white-space: nowrap; }
+      .ptag .k { font-size: 26px; font-weight: 900; }
+      .ptag .f { font-family: var(--mono); font-size: 19px; color: var(--muted); margin-top: 4px; }
+      .ptag .r { font-size: 21px; margin-top: 4px; }
+      #cropbox { position: absolute; left: 64px; top: 196px; width: 320px; height: 213.5px; overflow: hidden; border-radius: 10px; }
+      #cropwin { position: absolute; left: 100px; top: 0; width: 120px; height: 213.5px; border: 3px solid #ffd23f; box-shadow: 0 0 0 999px rgba(0,0,0,.55); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="w15-1" data-start="0" data-duration="40" data-width="1280" data-height="720">
+      <div id="bg" class="scene clip" data-start="0" data-duration="40" data-track-index="0">
+        <div class="corner"><span>多媒體系統 W15</span><span class="num">1 / 3</span></div>
+      </div>
+      <div id="s0" class="scene clip" data-start="0" data-duration="4" data-track-index="1">
+        <h1 id="title">時間軸是<span class="acc">合成的核心</span></h1>
+        <p id="sub">每個素材只要三個數字：Start、Duration、Layer</p>
+      </div>
+
+      <div id="s1" class="scene clip" data-start="4" data-duration="12" data-track-index="1">
+        <div class="head" id="s1h"><span class="badge">1</span><span>分鏡表的每一列，變成時間軸上的一段</span></div>
+        <div id="tb">
+          <div class="tr th"><span class="c1">shot_id</span><span class="c2">start</span><span class="c3">end</span><span class="c4">asset</span><span class="c5">title</span><span class="c6">fit</span></div>
+          <div class="tr" id="r1"><span class="c1">S1</span><span class="c2">0</span><span class="c3">4.5</span><span class="c4">PHOTO001_rocket_v1.jpg</span><span class="c5">期末衝刺</span><span class="c6">blur</span></div>
+          <div class="tr" id="r2"><span class="c1">S2</span><span class="c2">4.5</span><span class="c3">9.5</span><span class="c4">PHOTO002_coffee_v1.jpg</span><span class="c5">先準備咖啡</span><span class="c6">cover</span></div>
+          <div class="tr" id="r3"><span class="c1">S3</span><span class="c2">9.5</span><span class="c3">17.5</span><span class="c4">IMG001_map-screen_v1.png</span><span class="c5 muted">（無）</span><span class="c6">contain</span></div>
+          <div class="tr" id="r4"><span class="c1">S4</span><span class="c2">17.5</span><span class="c3">23.5</span><span class="c4">PHOTO003_cat_v1.jpg</span><span class="c5">顧好你的鍵盤</span><span class="c6">cover</span></div>
+          <div class="tr" id="r5"><span class="c1">S5</span><span class="c2">23.5</span><span class="c3">27</span><span class="c4">color:#ff7a1a</span><span class="c5">Demo Day 見！</span><span class="c6">—</span></div>
+        </div>
+        <div class="rowhl" id="hl" style="top:181px"></div>
+        <div id="lanes"></div>
+        <div id="ticks"></div>
+        <div id="playhead"></div>
+        <div id="total">總長 ＝ 最後一鏡的 end ＝ <span class="n" id="totN">0</span><span class="n"> 秒</span></div>
+      </div>
+
+      <div id="s2" class="scene clip" data-start="16" data-duration="10.5" data-track-index="1">
+        <div class="head" id="s2h"><span class="badge">2</span><span>同一秒疊好幾層：Layer 越大越上面</span></div>
+        <div id="stack">
+          <div class="ly" id="ly0"><img src="assets/img/PHOTO003_cat_v1.jpg" alt="" /></div>
+          <div class="ly" id="ly1"><div class="t">顧好你的鍵盤</div></div>
+          <div class="ly" id="ly2"><div class="s">第三步，別讓貓坐上你的鍵盤。</div></div>
+          <div class="lyl" id="l0" style="left:0;top:420px">Layer 0 畫面</div>
+          <div class="lyl" id="l1" style="left:0;top:300px">Layer 1 標題</div>
+          <div class="lyl" id="l2" style="left:0;top:180px">Layer 2 字幕</div>
+        </div>
+        <div class="code" id="code2">shot = CompositeVideoClip([
+    photo,     <span class="muted"># Layer 0</span>
+    title,     <span class="muted"># Layer 1</span>
+], size=(720, 1280))
+<span class="muted"># 字幕最後由 FFmpeg 疊上</span>
+<span class="muted"># （subtitles 濾鏡）</span></div>
+        <div class="card" id="n2"><div style="font-size:26px;font-weight:900">清單後面的蓋住前面的</div><div class="note" style="margin-top:6px">S4 在 17.5–23.5 秒：三層同時出現</div></div>
+      </div>
+
+      <div id="s3" class="scene clip" data-start="26.5" data-duration="8" data-track-index="1">
+        <div class="head" id="s3h"><span class="badge">3</span><span>橫圖放進 9:16：填滿就裁切，完整就補邊</span></div>
+        <div id="orig"><img src="assets/img/PHOTO001_rocket_v1.jpg" alt="" /><div class="cap">原圖 640×427</div></div>
+        <div id="cropbox"><div id="cropwin"></div></div>
+        <div class="phone" id="ph1" style="left:500px"><img src="assets/img/PHOTO001_rocket_v1.jpg" alt="" /></div>
+        <div class="phone" id="ph2" style="left:880px"><img src="assets/img/PHOTO001_rocket_v1.jpg" alt="" /></div>
+        <div class="ptag" id="t1" style="left:470px"><div class="k">Cover＋Crop</div><div class="f">scale = max(1.125, 2.998)</div><div class="r">填滿，原圖只留 <b class="acc">38%</b></div></div>
+        <div class="ptag" id="t2" style="left:850px"><div class="k">Contain＋Pad</div><div class="f">scale = min(1.125, 2.998)</div><div class="r">完整，只占畫面 <b class="acc">38%</b></div></div>
+      </div>
+
+      <div id="s4" class="scene clip" data-start="34.5" data-duration="5.5" data-track-index="1">
+        <div class="head" id="s4h"><span class="badge">4</span><span>合成前先檢查兩件事</span></div>
+        <div class="rule" id="ru1" style="top:164px">
+          <div class="m">前一鏡的 end ＝ 下一鏡的 start</div>
+          <div class="d">差 0.5 秒就是 0.5 秒黑畫面，後面的旁白全部對不上</div>
+        </div>
+        <div class="rule" id="ru2" style="top:394px">
+          <div class="m">Crop 還是 Pad，<span class="acc">是設計決定</span></div>
+          <div class="d">填滿會切掉主角或文字，完整會留下邊：看過畫面再選</div>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        /* 依時間軸資料建立軌道（確定性，沒有亂數） */
+        var X0 = 112, W = 1040, T = 27, px = W / T;
+        var shots = [[0, 4.5, "S1"], [4.5, 9.5, "S2"], [9.5, 17.5, "S3"], [17.5, 23.5, "S4"], [23.5, 27, "S5"]];
+        var titles = [[0, 4.5, "期末衝刺"], [4.5, 9.5, "先準備咖啡"], [17.5, 23.5, "顧好你的鍵盤"], [23.5, 27, "Demo Day 見！"]];
+        var voice = [[0.3, 4.131], [4.8, 9.374], [9.8, 17.352], [17.8, 23.217], [23.8, 26.447]];
+        var lanes = document.getElementById("lanes");
+        var names = ["V1 畫面", "V2 標題", "字幕", "A1 旁白", "A2 音樂"];
+        names.forEach(function (n, i) {
+          var ln = document.createElement("div"); ln.className = "ln"; ln.id = "ln" + i; ln.style.top = i * 42 + "px";
+          ln.innerHTML = '<div class="lb">' + n + '</div><div class="tr2"></div>';
+          lanes.appendChild(ln);
+        });
+        function bar(lane, a, b, txt, cls, id) {
+          var d = document.createElement("div"); d.className = "bar " + cls; d.id = id;
+          d.style.left = (a * px) + "px"; d.style.width = ((b - a) * px - 3) + "px"; d.textContent = txt;
+          document.querySelector("#ln" + lane + " .tr2").appendChild(d);
+        }
+        shots.forEach(function (s, i) { bar(0, s[0], s[1], s[2], i === 4 ? "b-clr" : "b-shot", "sh" + i); });
+        titles.forEach(function (s, i) { bar(1, s[0], s[1], s[2], "b-ttl", "ti" + i); });
+        voice.forEach(function (s, i) { bar(2, s[0], s[1], String(i + 1), "b-vo", "su" + i); bar(3, s[0], s[1], String(i + 1), "b-vo", "vo" + i); });
+        bar(4, 0, 27, "BGM −18 dB，旁白時自動再壓低", "b-bgm", "bgm");
+        var ticks = document.getElementById("ticks");
+        [0, 3, 6, 9, 12, 15, 18, 21, 24, 27].forEach(function (s) { var e = document.createElement("span"); e.style.left = (s * px) + "px"; e.textContent = s; ticks.appendChild(e); });
+
+        var tl = gsap.timeline({ paused: true });
+        function inn(t, sel, dur, extra) {
+          var from = Object.assign({ opacity: 0, y: 14 }, (extra && extra.from) || {});
+          var to = Object.assign({ opacity: 1, y: 0, duration: dur || 0.6, ease: "power3.out" }, (extra && extra.to) || {});
+          if ("x" in from && !("x" in to)) to.x = 0;
+          tl.fromTo(sel, from, to, t);
+        }
+        function out(t, sel, dur) { tl.to(sel, { opacity: 0, duration: dur || 0.35, ease: "power2.in" }, t); }
+        /* 0 標題 */
+        inn(0.3, "#title", 0.8, { from: { y: 0, filter: "blur(8px)" }, to: { filter: "blur(0px)" } });
+        inn(1.2, "#sub", 0.6);
+        out(3.6, ["#title", "#sub"], 0.35);
+        /* 1 分鏡表 → 時間軸（4–16） */
+        inn(4.2, "#s1h", 0.6);
+        tl.fromTo("#tb", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 4.6);
+        tl.fromTo(["#r1", "#r2", "#r3", "#r4", "#r5"], { opacity: 0, x: -12 }, { opacity: 1, x: 0, duration: 0.35, stagger: 0.25 }, 4.8);
+        tl.fromTo(".ln", { opacity: 0 }, { opacity: 1, duration: 0.4, stagger: 0.1 }, 6.2);
+        tl.fromTo("#ticks", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 6.6);
+        tl.set(".bar", { scaleX: 0 }, 0);
+        tl.fromTo("#hl", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 7.0);
+        shots.forEach(function (s, i) {
+          var t = 7.0 + i * 0.9;
+          tl.to("#hl", { y: i * 37, duration: 0.3, ease: "power2.inOut" }, t);
+          tl.to("#sh" + i, { scaleX: 1, duration: 0.45, ease: "power2.out" }, t + 0.2);
+          var ti = titles.findIndex(function (x) { return x[0] === s[0]; });
+          if (ti >= 0) tl.to("#ti" + ti, { scaleX: 1, duration: 0.45, ease: "power2.out" }, t + 0.35);
+          tl.to("#totN", { numText: { from: i ? shots[i - 1][1] : 0, to: s[1], digits: 1 }, duration: 0.4, ease: "none" }, t + 0.2);
+        });
+        tl.to("#hl", { opacity: 0, duration: 0.3 }, 11.6);
+        tl.to(["#su0", "#su1", "#su2", "#su3", "#su4", "#vo0", "#vo1", "#vo2", "#vo3", "#vo4"], { scaleX: 1, duration: 0.4, stagger: 0.05 }, 11.8);
+        tl.to("#bgm", { scaleX: 1, duration: 0.8, ease: "power2.out" }, 12.4);
+        tl.fromTo("#total", { opacity: 0 }, { opacity: 1, duration: 0.01 }, 7.2);
+        tl.fromTo("#playhead", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 13.0);
+        tl.to("#playhead", { x: W, duration: 2.4, ease: "none" }, 13.2);
+        out(15.6, "#s1 > *", 0.35);
+        /* 2 Layer（16–26.5） */
+        inn(16.2, "#s2h", 0.6);
+        tl.fromTo("#ly0", { opacity: 0, x: -120, y: 60 }, { opacity: 1, x: -120, y: 60, duration: 0.5 }, 16.8);
+        tl.fromTo("#ly1", { opacity: 0, x: 0, y: -30 }, { opacity: 1, x: 0, y: -30, duration: 0.5 }, 17.4);
+        tl.fromTo("#ly2", { opacity: 0, x: 120, y: -120 }, { opacity: 1, x: 120, y: -120, duration: 0.5 }, 18.0);
+        tl.fromTo("#l0", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 17.0);
+        tl.fromTo("#l1", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 17.6);
+        tl.fromTo("#l2", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 18.2);
+        inn(18.8, "#code2", 0.5);
+        tl.to(["#ly0", "#ly1", "#ly2"], { x: 0, y: 0, duration: 1.0, ease: "power3.inOut" }, 20.4);
+        tl.to(["#ly1", "#ly2"], { borderColor: "rgba(0,0,0,0)", backgroundColor: "rgba(0,0,0,0)", duration: 0.4 }, 21.2);
+        tl.to(["#l0", "#l1", "#l2"], { opacity: 0, duration: 0.3 }, 20.4);
+        inn(21.6, "#n2", 0.5);
+        out(26.1, "#s2 > *", 0.35);
+        /* 3 Cover / Contain（26.5–34.5） */
+        inn(26.7, "#s3h", 0.6);
+        inn(27.2, "#orig", 0.5);
+        tl.fromTo("#cropbox", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 28.4);
+        inn(28.6, "#ph1", 0.6, { from: { x: -20, y: 0 } });
+        inn(29.2, "#t1", 0.5);
+        tl.to("#cropbox", { opacity: 0, duration: 0.3 }, 30.6);
+        inn(30.8, "#ph2", 0.6, { from: { x: -20, y: 0 } });
+        inn(31.4, "#t2", 0.5);
+        out(34.1, "#s3 > *", 0.35);
+        /* 4 收尾（34.5–40） */
+        inn(34.7, "#s4h", 0.6);
+        inn(35.2, "#ru1", 0.6);
+        inn(36.6, "#ru2", 0.6);
+        window.__timelines = window.__timelines || {};
+        window.__timelines["w15-1"] = tl;
+      })();
+    </script>
+  </body>
+</html>

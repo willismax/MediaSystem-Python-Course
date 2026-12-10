@@ -1,0 +1,23 @@
+{
+  "name": "w15-animations",
+  "version": "1.0.0",
+  "description": "多媒體系統 W15 FFmpeg 與短影音合成：時間軸、FFmpeg 指令、一次只改一個變數：三支 HyperFrames 教學動畫",
+  "scripts": {
+    "fonts": "python3 tools/build-fonts.py",
+    "lint": "hyperframes lint w15-1-timeline && hyperframes lint w15-2-ffmpeg-command && hyperframes lint w15-3-one-variable",
+    "preview:1": "hyperframes preview w15-1-timeline",
+    "preview:2": "hyperframes preview w15-2-ffmpeg-command",
+    "preview:3": "hyperframes preview w15-3-one-variable",
+    "render:1": "hyperframes render w15-1-timeline -o ../../../docs/labs/w15/media/w15-1-timeline.mp4 --fps 30 --crf 20",
+    "render:2": "hyperframes render w15-2-ffmpeg-command -o ../../../docs/labs/w15/media/w15-2-ffmpeg-command.mp4 --fps 30 --crf 20",
+    "render:3": "hyperframes render w15-3-one-variable -o ../../../docs/labs/w15/media/w15-3-one-variable.mp4 --fps 30 --crf 20",
+    "render": "npm run render:1 && npm run render:2 && npm run render:3"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "gsap": "^3.15.1",
+    "hyperframes": "0.9.45"
+  },
+  "private": true
+}

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1280, height=720" />
+    <title>W15-3 一次只改一個變數</title>
+    <script src="assets/vendor/gsap.min.js"></script>
+    <script src="assets/w15-common.js"></script>
+    <style>
+      @font-face { font-family: "Noto Sans TC"; font-weight: 500; src: url("assets/fonts/NotoSansTC-500-subset.woff2") format("woff2"); }
+      @font-face { font-family: "Noto Sans TC"; font-weight: 900; src: url("assets/fonts/NotoSansTC-900-subset.woff2") format("woff2"); }
+      @font-face { font-family: "JetBrains Mono"; font-weight: 500; src: url("assets/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2"); }
+      @font-face { font-family: "JetBrains Mono"; font-weight: 700; src: url("assets/fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2"); }
+      :root {
+        --bg: #121212; --surface: #1b1b1a; --line: #33322f; --text: #f2f0ea;
+        --muted: #9c988f; --accent: #ff7a1a; --good: #5fc48a; --bad: #ff6b5e; --blue: #4c8dff; --violet: #b06cff; --yellow: #e0b100;
+        --sans: "Noto Sans TC", sans-serif;
+        --mono: "JetBrains Mono", "Noto Sans TC", monospace;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1280px; height: 720px; overflow: hidden; background: var(--bg); }
+      #root { position: relative; width: 1280px; height: 720px; font-family: var(--sans); font-weight: 500; color: var(--text); }
+      .scene { position: absolute; inset: 0; }
+      #bg { background: var(--bg); }
+      .corner { position: absolute; left: 40px; top: 26px; display: flex; gap: 10px; align-items: center; font-size: 18px; color: var(--muted); letter-spacing: 0.04em; }
+      .corner .num { font-family: var(--mono); font-weight: 700; color: var(--accent); border: 1.5px solid var(--accent); border-radius: 6px; padding: 0 8px; font-size: 16px; line-height: 24px; }
+      .head { position: absolute; left: 64px; top: 72px; display: flex; align-items: center; gap: 18px; font-size: 40px; font-weight: 900; line-height: 1.2; white-space: nowrap; }
+      .badge { width: 52px; height: 52px; border-radius: 12px; background: var(--accent); color: #121212; font-family: var(--mono); font-weight: 700; font-size: 30px; display: flex; align-items: center; justify-content: center; flex: none; }
+      .card { position: absolute; background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 14px 24px; }
+      .note { font-size: 22px; color: var(--muted); }
+      code, .mono { font-family: var(--mono); font-weight: 500; }
+      .good { color: var(--good); } .bad { color: var(--bad); } .acc { color: var(--accent); } .muted { color: var(--muted); }
+      b { font-weight: 900; }
+      #title { position: absolute; left: 64px; top: 230px; font-size: 64px; font-weight: 900; white-space: nowrap; }
+      #sub { position: absolute; left: 68px; top: 334px; font-size: 28px; color: var(--muted); }
+      .rule { position: absolute; left: 64px; right: 64px; height: 196px; background: var(--surface); border: 1.5px solid var(--line); border-left: 6px solid var(--accent); border-radius: 18px; padding: 30px 34px; }
+      .rule .m { font-size: 40px; font-weight: 900; white-space: nowrap; }
+      .rule .d { font-size: 24px; color: var(--muted); margin-top: 14px; white-space: nowrap; }
+      .code { font-family: var(--mono); font-size: 21px; line-height: 34px; white-space: pre; background: #0c0c0b; border: 1.5px solid var(--line); border-radius: 14px; padding: 16px 22px; position: absolute; }
+      /* 1 預覽迴圈 */
+      #loop { position: absolute; left: 80px; top: 170px; width: 340px; height: 340px; }
+      #loop svg { position: absolute; inset: 0; }
+      .lp { position: absolute; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; background: var(--surface); border: 2.5px solid var(--accent); display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 900; }
+      #dotw { position: absolute; left: 170px; top: 170px; width: 0; height: 0; }
+      #dot { position: absolute; left: -11px; top: -131px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); }
+      .hb { position: absolute; left: 500px; width: 716px; height: 70px; white-space: nowrap; }
+      .hb .lb { font-size: 24px; font-weight: 900; }
+      .hb .lb small { font-size: 18px; color: var(--muted); font-weight: 500; margin-left: 10px; }
+      .hb .bb { position: absolute; left: 0; top: 38px; height: 26px; border-radius: 6px; transform-origin: left center; }
+      .hb .v { position: absolute; top: 34px; font-family: var(--mono); font-weight: 700; font-size: 24px; }
+      #calc { position: absolute; left: 500px; top: 420px; width: 716px; }
+      #calc .m { font-size: 26px; font-weight: 900; white-space: nowrap; }
+      #calc .d { font-size: 22px; color: var(--muted); margin-top: 6px; white-space: nowrap; }
+      /* 2 CRF */
+      .vb { position: absolute; bottom: 170px; width: 110px; border-radius: 8px 8px 0 0; transform-origin: center bottom; }
+      .vl { position: absolute; width: 150px; text-align: center; white-space: nowrap; }
+      .vl .a { font-family: var(--mono); font-weight: 700; font-size: 22px; }
+      .vl .b { font-family: var(--mono); font-size: 16px; color: var(--muted); }
+      .vx { position: absolute; top: 560px; width: 150px; text-align: center; font-family: var(--mono); font-weight: 700; font-size: 22px; }
+      #axis2 { position: absolute; left: 64px; top: 550px; width: 640px; height: 2px; background: var(--line); }
+      .crop { position: absolute; top: 170px; width: 220px; }
+      .crop img { width: 220px; height: 220px; image-rendering: pixelated; border-radius: 10px; border: 2px solid var(--line); display: block; }
+      .crop .c { font-family: var(--mono); font-size: 18px; margin-top: 8px; white-space: nowrap; }
+      #n2 { position: absolute; left: 744px; top: 470px; width: 472px; }
+      /* 3 preset */
+      .pr { position: absolute; left: 64px; width: 1152px; height: 92px; white-space: nowrap; }
+      .pr .nm { position: absolute; left: 0; top: 18px; font-family: var(--mono); font-weight: 700; font-size: 28px; width: 180px; }
+      .pr .s, .pr .t { position: absolute; left: 200px; height: 26px; border-radius: 6px; transform-origin: left center; }
+      .pr .s { top: 12px; background: var(--accent); } .pr .t { top: 50px; background: var(--blue); }
+      .pr .sv, .pr .tv { position: absolute; font-family: var(--mono); font-weight: 700; font-size: 20px; }
+      .pr .sv { top: 9px; color: var(--accent); } .pr .tv { top: 47px; color: var(--blue); }
+      #legend3 { position: absolute; left: 264px; top: 150px; font-size: 20px; color: var(--muted); white-space: nowrap; }
+      #legend3 i { display: inline-block; width: 16px; height: 16px; border-radius: 3px; vertical-align: -2px; margin: 0 6px 0 18px; }
+      #n3 { position: absolute; left: 64px; right: 64px; top: 540px; }
+      #n3 .m { font-size: 26px; font-weight: 900; white-space: nowrap; } #n3 .d { font-size: 21px; color: var(--muted); margin-top: 6px; white-space: nowrap; }
+      /* 4 */
+      .cfg { position: absolute; top: 160px; width: 330px; height: 170px; background: var(--surface); border: 2px solid var(--line); border-radius: 16px; padding: 18px 24px; }
+      .cfg .h { font-family: var(--mono); font-weight: 700; font-size: 20px; color: var(--muted); }
+      .cfg .r { font-family: var(--mono); font-size: 26px; line-height: 40px; white-space: nowrap; }
+      .cfg .r b { color: var(--accent); }
+      #arr4 { position: absolute; left: 420px; top: 222px; font-size: 48px; color: var(--muted); }
+      #q4 { position: absolute; left: 810px; top: 160px; width: 406px; height: 170px; border: 2.5px dashed var(--bad); border-radius: 16px; padding: 18px 24px; }
+      #q4 .m { font-size: 30px; font-weight: 900; color: var(--bad); }
+      #q4 .d { font-size: 21px; color: var(--muted); margin-top: 8px; line-height: 32px; }
+      .rule.sm { height: 140px; padding: 22px 30px; }
+      .rule.sm .m { font-size: 34px; } .rule.sm .d { font-size: 22px; margin-top: 10px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="w15-3" data-start="0" data-duration="37" data-width="1280" data-height="720">
+      <div id="bg" class="scene clip" data-start="0" data-duration="37" data-track-index="0">
+        <div class="corner"><span>多媒體系統 W15</span><span class="num">3 / 3</span></div>
+      </div>
+      <div id="s0" class="scene clip" data-start="0" data-duration="4" data-track-index="1">
+        <h1 id="title">一次只改<span class="acc">一個變數</span></h1>
+        <p id="sub">預覽模式、CRF 與 preset 實驗（數字都是實測）</p>
+      </div>
+
+      <div id="s1" class="scene clip" data-start="4" data-duration="9.5" data-track-index="1">
+        <div class="head" id="s1h"><span class="badge">1</span><span>預覽模式：一輪「做、看、改」從 100 秒變 10 秒</span></div>
+        <div id="loop">
+          <svg viewBox="0 0 340 340"><circle cx="170" cy="170" r="120" fill="none" stroke="#33322f" stroke-width="4" stroke-dasharray="10 10" /></svg>
+          <div class="lp" id="lp1" style="left:170px;top:50px">做</div>
+          <div class="lp" id="lp2" style="left:274px;top:230px">看</div>
+          <div class="lp" id="lp3" style="left:66px;top:230px">改</div>
+          <div id="dotw"><div id="dot"></div></div>
+        </div>
+        <div class="hb" id="h1" style="top:180px"><div class="lb">正式版<small>720×1280、27 秒、medium CRF 23</small></div><div class="bb" id="hb1" style="width:600px;background:#9c988f"></div><div class="v" style="left:612px">100.8 s</div></div>
+        <div class="hb" id="h2" style="top:280px"><div class="lb">預覽<small>360×640、前 8 秒、ultrafast CRF 28</small></div><div class="bb" id="hb2" style="width:58px;background:var(--accent)"></div><div class="v acc" style="left:70px">9.8 s</div></div>
+        <div class="card" id="calc"><div class="m">改 8 輪：<span class="mono">13 分 26 秒</span> → <span class="mono acc">2 分 59 秒</span></div><div class="d">每輪都看預覽，定案後只輸出一次正式版</div></div>
+      </div>
+
+      <div id="s2" class="scene clip" data-start="13.5" data-duration="9" data-track-index="1">
+        <div class="head" id="s2h"><span class="badge">2</span><span>只改 CRF（preset 固定 medium）</span></div>
+        <div id="axis2"></div>
+        <div class="vb" id="v1" style="left:84px;height:300px;background:#f2f0ea"></div>
+        <div class="vb" id="v2" style="left:244px;height:150.6px;background:#f2f0ea"></div>
+        <div class="vb" id="v3" style="left:404px;height:82px;background:#f2f0ea"></div>
+        <div class="vb" id="v4" style="left:564px;height:44.1px;background:var(--bad)"></div>
+        <div class="vl" id="w1" style="left:64px;top:200px"><div class="a">2.45 MB</div><div class="b">SSIM 0.9971</div></div>
+        <div class="vl" id="w2" style="left:224px;top:349px"><div class="a">1.23 MB</div><div class="b">SSIM 0.9949</div></div>
+        <div class="vl" id="w3" style="left:384px;top:418px"><div class="a">0.67 MB</div><div class="b">SSIM 0.9918</div></div>
+        <div class="vl" id="w4" style="left:544px;top:456px"><div class="a">0.36 MB</div><div class="b">SSIM 0.9830</div></div>
+        <div class="vx" id="x1" style="left:64px">CRF 18</div><div class="vx" id="x2" style="left:224px">CRF 23</div><div class="vx" id="x3" style="left:384px">CRF 28</div><div class="vx" id="x4" style="left:544px">CRF 35</div>
+        <div class="crop" id="c1" style="left:744px"><img src="assets/img/eye-crf18.png" alt="" /><div class="c">CRF 18</div></div>
+        <div class="crop" id="c2" style="left:996px"><img src="assets/img/eye-crf35.png" alt="" /><div class="c bad">CRF 35：細節糊掉</div></div>
+        <div class="card" id="n2"><div style="font-size:24px;font-weight:900">每加 6，檔案約剩一半</div><div class="note" style="margin-top:6px">CRF 越小越清楚、檔案越大</div></div>
+      </div>
+
+      <div id="s3" class="scene clip" data-start="22.5" data-duration="7" data-track-index="1">
+        <div class="head" id="s3h"><span class="badge">3</span><span>只改 preset（CRF 固定 23）</span></div>
+        <div id="legend3"><i style="background:var(--accent)"></i>檔案大小<i style="background:var(--blue)"></i>編碼時間</div>
+        <div class="pr" id="p1" style="top:200px"><div class="nm">ultrafast</div><div class="s" id="ps1" style="width:800px"></div><div class="sv" style="left:1012px">5.87 MB</div><div class="t" id="pt1" style="width:120px"></div><div class="tv" style="left:332px">2.8 s</div></div>
+        <div class="pr" id="p2" style="top:310px"><div class="nm">medium</div><div class="s" id="ps2" style="width:168px"></div><div class="sv" style="left:380px">1.23 MB</div><div class="t" id="pt2" style="width:463px"></div><div class="tv" style="left:675px">10.8 s</div></div>
+        <div class="pr" id="p3" style="top:420px"><div class="nm">slow</div><div class="s" id="ps3" style="width:157px"></div><div class="sv" style="left:369px">1.15 MB</div><div class="t" id="pt3" style="width:583px"></div><div class="tv" style="left:795px">13.6 s</div></div>
+        <div class="card" id="n3"><div class="m">preset 越慢，同樣 CRF 檔案越小；ultrafast 大了 4.8 倍</div><div class="d">CRF 數字在不同 preset 之間不能直接比</div></div>
+      </div>
+
+      <div id="s4" class="scene clip" data-start="29.5" data-duration="7.5" data-track-index="1">
+        <div class="head" id="s4h"><span class="badge">4</span><span>兩個一起改，就說不出是誰的功勞</span></div>
+        <div class="cfg" id="cA" style="left:64px"><div class="h">A</div><div class="r">CRF <b>23</b></div><div class="r">preset <b>medium</b></div></div>
+        <div id="arr4">→</div>
+        <div class="cfg" id="cB" style="left:460px"><div class="h">B　檔案 1.23 → 0.65 MB</div><div class="r">CRF <b>28</b></div><div class="r">preset <b>slow</b></div></div>
+        <div id="q4"><div class="m">是 CRF？還是 preset？</div><div class="d">兩個變數同時變，<br />結論就寫不出來</div></div>
+        <div class="rule sm" id="ru1" style="top:370px"><div class="m">固定其他條件，一次只改一個</div><div class="d">實驗表記：大小、時間、PSNR／SSIM、放大看細節</div></div>
+        <div class="rule sm" id="ru2" style="top:530px"><div class="m">能播放的 MP4 ≠ <span class="acc">可交付的成品</span></div><div class="d">ffprobe 之後還要從頭看到尾、戴耳機聽、換一台裝置播</div></div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var tl = gsap.timeline({ paused: true });
+        function inn(t, sel, dur, extra) {
+          var from = Object.assign({ opacity: 0, y: 14 }, (extra && extra.from) || {});
+          var to = Object.assign({ opacity: 1, y: 0, duration: dur || 0.6, ease: "power3.out" }, (extra && extra.to) || {});
+          if ("x" in from && !("x" in to)) to.x = 0;
+          tl.fromTo(sel, from, to, t);
+        }
+        function out(t, sel, dur) { tl.to(sel, { opacity: 0, duration: dur || 0.35, ease: "power2.in" }, t); }
+        /* 0 標題 */
+        inn(0.3, "#title", 0.8, { from: { y: 0, filter: "blur(8px)" }, to: { filter: "blur(0px)" } });
+        inn(1.2, "#sub", 0.6);
+        out(3.6, ["#title", "#sub"], 0.35);
+        /* 1 預覽（4–13.5） */
+        inn(4.2, "#s1h", 0.6);
+        tl.fromTo("#loop svg", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 4.6);
+        tl.fromTo(["#lp1", "#lp2", "#lp3"], { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.4, stagger: 0.2, ease: "back.out(1.7)" }, 4.8);
+        /* 小圓點沿圓周跑：轉動外框（rotation 是 transform，逐格 seek 也正確） */
+        tl.fromTo("#dot", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 5.6);
+        tl.fromTo("#dotw", { rotation: 0 }, { rotation: 1080, duration: 7.4, ease: "none" }, 5.8);
+        inn(5.8, "#h1", 0.4);
+        tl.fromTo("#hb1", { scaleX: 0 }, { scaleX: 1, duration: 2.4, ease: "none" }, 6.2);
+        inn(8.8, "#h2", 0.4);
+        tl.fromTo("#hb2", { scaleX: 0 }, { scaleX: 1, duration: 0.25, ease: "none" }, 9.2);
+        inn(10.2, "#calc", 0.6);
+        out(13.1, "#s1 > *", 0.35);
+        /* 2 CRF（13.5–22.5） */
+        inn(13.7, "#s2h", 0.6);
+        tl.fromTo("#axis2", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 14.1);
+        [1, 2, 3, 4].forEach(function (i) {
+          var t = 14.3 + (i - 1) * 0.6;
+          tl.fromTo("#x" + i, { opacity: 0 }, { opacity: 1, duration: 0.3 }, t);
+          tl.fromTo("#v" + i, { scaleY: 0 }, { scaleY: 1, duration: 0.5, ease: "power2.out" }, t);
+          tl.fromTo("#w" + i, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.3 }, t + 0.4);
+        });
+        inn(17.2, "#c1", 0.5, { from: { x: 16, y: 0 } });
+        inn(17.9, "#c2", 0.5, { from: { x: 16, y: 0 } });
+        inn(19.0, "#n2", 0.5);
+        out(22.1, "#s2 > *", 0.35);
+        /* 3 preset（22.5–29.5） */
+        inn(22.7, "#s3h", 0.6);
+        inn(23.1, "#legend3", 0.4);
+        [1, 2, 3].forEach(function (i) {
+          var t = 23.4 + (i - 1) * 0.7;
+          tl.fromTo("#p" + i, { opacity: 0 }, { opacity: 1, duration: 0.3 }, t);
+          tl.fromTo("#ps" + i, { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: "power2.out" }, t + 0.1);
+          tl.fromTo("#pt" + i, { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: "power2.out" }, t + 0.25);
+        });
+        inn(25.8, "#n3", 0.6);
+        out(29.1, "#s3 > *", 0.35);
+        /* 4（29.5–37） */
+        inn(29.7, "#s4h", 0.6);
+        inn(30.2, "#cA", 0.5);
+        tl.fromTo("#arr4", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 30.7);
+        inn(30.9, "#cB", 0.5);
+        inn(31.6, "#q4", 0.5);
+        inn(32.8, "#ru1", 0.5);
+        inn(34.0, "#ru2", 0.5);
+        window.__timelines = window.__timelines || {};
+        window.__timelines["w15-3"] = tl;
+      })();
+    </script>
+  </body>
+</html>

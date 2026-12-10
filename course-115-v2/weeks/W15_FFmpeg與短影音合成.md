@@ -1,6 +1,8 @@
 # W15｜影片如何被合成與壓縮？
 
 > 本週任務：用 FFmpeg 或 MoviePy 合成 720×1280 的短影音粗剪版，確認聲畫同步與可播放性。
+>
+> 互動網頁：[W15 實驗室](https://willismax.github.io/MediaSystem-Python-Course/labs/w15/)｜可重跑的合成管線：[`labs/w15/`](../labs/w15/)｜Colab：[W15_FFmpeg與短影音合成.ipynb](../colab/W15_FFmpeg與短影音合成.ipynb)
 
 ![影格、關鍵影格、GOP、編碼與容器](https://raw.githubusercontent.com/willismax/MediaSystem-Python-Course/course-115-complete-materials/course-115-v2/assets/diagrams/video-codec-gop.png)
 
