@@ -19,37 +19,76 @@
 
 ## 🚀 安裝
 
-需要 Python 3.10 以上版本。
+需要 Python 3.10 以上版本；以下以 Python 3.13 為例。請先在終端機切換至課程專案根目錄，再執行 `cd 14.FastAPI`。
 
 ### 使用 uv（推薦）
 
+以下在尚未建立 `.venv` 時執行。如果已經有 `.venv`，請跳過 `uv venv`，先依下方說明啟用環境並確認版本，再執行安裝指令。若現有環境版本不符合需求，請先確認並處理原有環境，避免覆蓋其他資料。
+
 ```bash
 cd 14.FastAPI
-uv venv
-uv pip install -r requirements.txt
+uv venv --python 3.13
+uv pip install --python .venv -r requirements.txt
+```
+
+`uv pip install --python .venv` 已明確指定安裝到此虛擬環境，安裝時不必啟用；但後續使用 `python` 執行範例前，請在目前的終端機啟用它：
+
+```powershell
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
+```
+
+```bat
+:: Windows 命令提示字元（cmd）
+.\.venv\Scripts\activate.bat
+```
+
+```bash
+# macOS/Linux
+source .venv/bin/activate
 ```
 
 ### 使用 pip
 
-```bash
-cd 14.FastAPI
-python -m venv .venv
+與 uv 擇一使用。以下是在**尚未建立 `.venv`** 時，以 Python 3.13 建立環境的方式：
 
+```powershell
 # Windows
-.venv\Scripts\activate
+cd 14.FastAPI
+py -3.13 -m venv .venv
+```
 
+```bash
 # macOS/Linux
-source .venv/bin/activate
+cd 14.FastAPI
+python3.13 -m venv .venv
+```
 
+接著依上方說明啟用環境，再安裝：
+
+```bash
 python -m pip install -r requirements.txt
 ```
+
+由 `uv venv` 建立的環境可能沒有 `pip`；這種情況請使用上方的 `uv pip install`，不必混用。
+
+### 確認目前使用的 Python
+
+每次開啟新終端機後，都要先切換到 `14.FastAPI` 並重新啟用環境，再執行：
+
+```bash
+python --version
+python -c "import sys; print(sys.executable)"
+```
+
+路徑應指向本單元的 `.venv`（Windows 為 `.venv\Scripts\python.exe`）。安裝與執行都使用這個環境，才不會因系統上有多個 Python 而找不到套件。完成後可執行 `deactivate` 離開環境。
 
 ## 1. 建立第一個 API
 
 啟動 `hello.py`：
 
 ```bash
-fastapi dev hello.py
+python -m uvicorn hello:app --reload
 ```
 
 在瀏覽器開啟 <http://127.0.0.1:8000/>，會得到：
@@ -65,7 +104,7 @@ fastapi dev hello.py
 改為啟動第二個範例：
 
 ```bash
-fastapi dev parameters.py
+python -m uvicorn parameters:app --reload
 ```
 
 試著在瀏覽器開啟下列網址：
@@ -82,7 +121,7 @@ http://127.0.0.1:8000/media/7?media_type=video
 [`media_api.py`](media_api.py) 使用 `MediaCreate` 描述 POST 請求內容，並用 `Literal` 將媒體類型限制為 `image`、`audio` 或 `video`。啟動它：
 
 ```bash
-fastapi dev media_api.py
+python -m uvicorn media_api:app --reload
 ```
 
 先讀取範例資料：
@@ -108,7 +147,7 @@ curl -X POST http://127.0.0.1:8000/media \
 `TestClient` 不需要另開伺服器，即可在 Python 內送出測試請求：
 
 ```bash
-pytest -q
+python -m pytest -q
 ```
 
 測試涵蓋讀取、篩選、新增、找不到資料時的 404，以及不合法請求資料的 422。
