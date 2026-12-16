@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TQC 10 個通用的解題技巧</title>
+<meta name="claude:search" content="TQC+ Python 程式設計考試的考前衝刺頁，整理 10 個通用解題技巧並對應九大類題號。每個技巧有多種寫法分頁、VS Code 配色的可編輯程式碼，能直接在瀏覽器執行測試，另附 VS Code 作答雷點與交卷檢查清單。像一份互動式解題手冊與題型地圖。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e8f3ec);--mute:light-dark(#5a5f66,#9db1a5);--g:#00a862;--gd:light-dark(#007a47,#3fd394);--mist:light-dark(#eafaf2,#0e2419);--line:light-dark(#dfe6e2,#1f3a2c);--mono:Consolas,Menlo,"Courier New",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk","Noto Sans TC",sans-serif;font-weight:700;line-height:1.15;margin:0}
+h2{font-size:clamp(22px,3.2vw,32px)}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.lead{color:var(--mute);max-width:68ch;margin:10px 0 22px}
+.scroll{overflow-x:auto}code{font-family:var(--mono)}html{scroll-padding-top:24px;scroll-behavior:smooth}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--gd);outline-offset:2px}
+details.sec>summary{list-style:none;cursor:pointer;display:flex;gap:14px;align-items:center}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:"";flex:none;width:12px;height:12px;border-right:3px solid currentColor;border-bottom:3px solid currentColor;transform:rotate(45deg);margin-left:auto;transition:transform .2s}
+details.sec:not([open])>summary::after{transform:rotate(-45deg)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute);white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.hero{background:var(--g);color:#04140c}
+.hero h1{font-size:clamp(32px,5.4vw,54px);line-height:1.05}
+.hero .sub{font-size:17px;max-width:62ch;margin:14px 0 24px;color:#063a22}
+.map{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:stretch}
+@media(max-width:860px){.map{grid-template-columns:minmax(0,1fr)}}
+.grid{background:#fff;color:#0b0b10;border-radius:14px;padding:14px;box-shadow:0 10px 0 #008c51}
+.row{display:grid;grid-template-columns:7.2em repeat(5,minmax(0,1fr));gap:6px;align-items:center;padding:3px 0}
+.row b{font-size:13px;line-height:1.25;color:#33413a;font-weight:600}
+.q{border:0;border-radius:8px;min-height:44px;background:#eef3f0;color:#0b0b10;font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:15px;transition:background .15s,transform .15s}
+.q:hover{background:#d6efe2}
+.q.on{background:#00a862;color:#fff}
+.q.sel{background:#0b0b10;color:#fff;transform:scale(1.04)}
+.q.dim{opacity:.35}
+.tbar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.tb{border:1.5px solid #063a22;background:transparent;border-radius:999px;padding:8px 12px;min-height:44px;font-size:14px;color:#04140c}
+.tb.on{background:#04140c;color:#fff;border-color:#04140c}
+.panel{background:#04140c;color:#e8f3ec;border-radius:14px;padding:20px}
+.panel h3{font-size:28px;color:#fff}
+.panel .what{color:#b8d9c7;margin:6px 0 16px}
+.panel a{display:block;color:#fff;text-decoration:none;background:#0f2e1f;border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.panel a span{display:block;color:#7fe0b0;font-size:13px}
+.panel a:hover{background:#174630}
+.note{font-size:13px;color:#063a22;margin-top:14px}
+</style>
+<header class="band hero">
+ <div class="in">
+  <h1>TQC 10 個通用的解題技巧</h1>
+  <p class="sub">背套路不背答案：九大類題目都能拆成這 10 招。點題號看這題要用哪幾招，點技巧看它能解哪些題，每一招的程式都能直接在頁面上改、按執行測試。</p>
+  <div class="tbar" id="tbar" role="group" aria-label="依技巧篩選"></div>
+  <div class="map">
+   <div class="grid" id="grid" aria-label="九大類題號地圖"></div>
+   <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+  <p class="note">題意摘要依 TQC+ Python 題解紀錄整理，正式題目以官方題本為準。</p>
+ </div>
+</header>
+
+<style>
+.steps{display:grid;gap:8px;margin-top:20px}
+.st{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:14px;align-items:center}
+.st .t{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:15px}
+.st .bar{background:var(--mist);border-radius:10px;padding:12px 14px;position:relative;overflow:hidden}
+.st .bar i{position:absolute;inset:0 auto 0 0;background:var(--g);opacity:.22}
+.st .bar b,.st .bar small{position:relative;display:block}
+.st .bar small{color:var(--mute);font-size:14px}
+.ask{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:26px}
+@media(max-width:860px){.ask{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:460px){.ask{grid-template-columns:minmax(0,1fr)}}
+.ask div{border-top:3px solid var(--ink);padding-top:10px}
+.ask b{display:block;font-family:"Space Grotesk","Noto Sans TC",sans-serif;font-size:19px;margin-bottom:4px}
+.ask p{margin:0;color:var(--mute);font-size:15px}
+</style>
+<section class="band" id="plan">
+ <details class="sec in" open>
+  <summary><h2>30 分鐘分四段：先學讀題，再過技巧，最後動手跑</h2></summary>
+  <div class="steps" id="steps"></div>
+  <div class="ask">
+   <div><b>1. 輸入長怎樣？</b><p>幾筆、什麼型別、固定筆數還是讀到結束值為止。</p></div>
+   <div><b>2. 輸出要多精準？</b><p>寬度、小數位、靠左靠右、空白和冒號逐字比對。</p></div>
+   <div><b>3. 套哪張技巧卡？</b><p>把題目拆成「讀 → 算 → 印」，每段對一張卡。</p></div>
+   <div><b>4. 邊界值有測嗎？</b><p>0、負數、相等、只有一筆、結束值本身不能算進去。</p></div>
+  </div>
+ </details>
+</section>
+
+<style>
+.tech{background:var(--mist)}
+.thead{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+.tog{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:44px;font-size:14px}
+.nav{display:flex;gap:8px;padding-bottom:6px;margin:16px 0 18px}
+.nav a{flex:none;color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 12px;font-size:14px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+@media(max-width:1000px){.cards{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--bg);border-radius:14px;border:1px solid var(--line)}
+.card>summary{list-style:none;cursor:pointer;padding:18px 20px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
+.card>summary::-webkit-details-marker{display:none}
+.card>summary::after{content:"";grid-row:1/3;grid-column:2;align-self:center;width:10px;height:10px;border-right:2.5px solid var(--mute);border-bottom:2.5px solid var(--mute);transform:rotate(45deg)}
+.card:not([open])>summary::after{transform:rotate(-45deg)}
+.card .n{font-family:"Space Grotesk",sans-serif;color:var(--gd);font-weight:700;font-size:14px}
+.card h3{font-size:22px;grid-column:1}
+.card .key{grid-column:1;margin:4px 0 0;color:var(--ink)}
+.card .body{padding:0 20px 20px}
+.trap{margin:12px 0 0;padding:10px 12px;border-radius:8px;background:light-dark(#fff4e5,#2a1d08);font-size:15px}
+.trap b{color:light-dark(#9a4a00,#ffb366)}
+.qs{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.qs button{border:0;background:var(--mist);border-radius:6px;padding:6px 10px;min-height:36px;font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:14px}
+.qs button:hover{background:var(--g);color:#fff}
+.qs em{font-style:normal;color:var(--mute);font-size:13px;align-self:center;margin-right:4px}
+/* VS Code Dark+ */
+.tabs{display:flex;background:#252526;border-radius:10px 10px 0 0;overflow-x:auto}
+.tabs button{flex:none;border:0;background:#2d2d2d;color:#969696;padding:10px 16px;min-height:42px;font-size:14px;border-right:1px solid #252526;border-top:2px solid transparent}
+.tabs button[aria-selected=true]{background:#1e1e1e;color:#fff;border-top-color:#0078d4}
+.ed{display:flex;background:#1e1e1e;overflow-x:auto;font:14px/1.6 var(--mono);tab-size:4}
+@media(pointer:coarse){.ed{font-size:16px}}
+.ln{position:sticky;left:0;z-index:1;flex:none;background:#1e1e1e;color:#6e7681;text-align:right;padding:12px 12px 12px 10px;white-space:pre;user-select:none}
+.box{position:relative;flex:1 0 auto}
+.box pre,.box textarea{margin:0;padding:12px 16px 12px 0;font:inherit;white-space:pre;border:0;letter-spacing:0;tab-size:4}
+.box pre{color:#d4d4d4;pointer-events:none}
+.box textarea{position:absolute;inset:0;width:100%;height:100%;resize:none;overflow:hidden;background:transparent;color:transparent;caret-color:#aeafad;outline:none}
+.box textarea::selection{background:#264f78;color:transparent}
+.ed:focus-within{box-shadow:inset 0 0 0 1px #0078d4}
+.k{color:#c586c0}.b{color:#569cd6}.s{color:#ce9178}.e{color:#d7ba7d}.nu{color:#b5cea8}.c{color:#6a9955}.f{color:#dcdcaa}.t{color:#4ec9b0}.v{color:#9cdcfe}
+.run{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:#007acc;color:#fff;padding:6px 10px;font-size:13px}
+.run button{border:0;border-radius:4px;padding:6px 14px;min-height:36px;font-size:14px;background:#fff;color:#004b7c;font-weight:600}
+.run button.ghost{background:transparent;color:#fff;border:1px solid #ffffff88;font-weight:400}
+.run label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.run .msg{margin-left:auto}
+.io{background:#181818;border-radius:0 0 10px 10px;color:#ccc}
+.io>summary{cursor:pointer;padding:8px 12px;font-size:13px;color:#bbb;text-transform:none}
+.iog{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;padding:0 10px 10px}
+@media(max-width:560px){.iog{grid-template-columns:minmax(0,1fr)}}
+.iog label{display:block;font-size:12px;color:#9d9d9d;margin-bottom:4px}
+.iog textarea{width:100%;min-height:96px;background:#1f1f1f;color:#d4d4d4;border:1px solid #3c3c3c;border-radius:4px;padding:8px;font:15px/1.5 var(--mono);resize:vertical}
+@media(pointer:coarse){.iog textarea{font-size:16px}}
+.iog textarea:focus{outline:1px solid #0078d4}
+.out{margin:0;min-height:96px;background:#1f1f1f;border:1px solid #3c3c3c;border-radius:4px;padding:8px;font:14px/1.5 var(--mono);color:#cccccc;white-space:pre-wrap;overflow-wrap:anywhere}
+.out .er{color:#f48771}.out .hint{color:#e2c08d;font-family:Inter,"Noto Sans TC",sans-serif}.out .sp{color:#5a5a5a}.out .tr{background:#5a1d1d}
+</style>
+<section class="band tech" id="tech">
+ <div class="in">
+  <div class="thead">
+   <div><h2>10 個技巧卡：每招都有多種寫法，改了就能跑</h2>
+   <p class="lead" style="margin-bottom:0">程式碼可以直接修改，Tab 鍵縮排 4 格。第一次按「執行」會載入 Python 環境，需要幾秒鐘。</p></div>
+   <button class="tog" id="tog">全部收合</button>
+  </div>
+  <nav class="nav scroll" id="nav" aria-label="技巧目錄"></nav>
+  <div class="cards" id="cards"></div>
+ </div>
+</section>
+
+<style>
+.vs .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:20px}
+@media(max-width:860px){.vs .list{grid-template-columns:minmax(0,1fr)}}
+.pit{border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.pit summary{cursor:pointer;padding:14px 16px;font-weight:600}
+.pit summary::marker{color:var(--gd)}
+.pit summary code{font-size:14px;color:light-dark(#a31515,#f48771)}
+.pit .why{padding:0 16px 14px;color:var(--ink)}
+.pit .why p{margin:0 0 6px}
+.pit .why b{color:var(--gd)}
+.pit code.x{background:var(--mist);border-radius:4px;padding:1px 5px;font-size:14px}
+</style>
+<section class="band vs" id="vscode">
+ <details class="sec in" open>
+  <summary><h2>VS Code 作答雷點：程式沒錯，卡在環境的 12 種情況</h2></summary>
+  <p class="lead">點開每一項看原因和解法。考前在自己的 VS Code 各試一次，考場就不會慌。</p>
+  <div class="list" id="pits"></div>
+ </details>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse;margin-top:18px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:"Space Grotesk","Noto Sans TC",sans-serif;font-size:14px;color:var(--mute);font-weight:500}
+td:first-child{font-weight:700;white-space:nowrap}
+.tag{display:inline-block;background:var(--mist);border-radius:5px;padding:1px 7px;margin:2px 3px 2px 0;font-size:13px}
+</style>
+<section class="band" id="cats" style="background:var(--mist)">
+ <details class="sec in" open>
+  <summary><h2>九大類各有主力技巧，認出類別就猜得到一半解法</h2></summary>
+  <table class="stack"><thead><tr><th>類別</th><th>題號</th><th>主力技巧</th><th>一句話心法</th></tr></thead><tbody id="ctab"></tbody></table>
+ </details>
+</section>
+
+<style>
+.check{background:#04140c;color:#e8f3ec}
+.check h2{color:#fff}
+.cl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 28px;margin:20px 0 0;padding:0;list-style:none}
+@media(max-width:700px){.cl{grid-template-columns:minmax(0,1fr)}}
+.cl label{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #1f3a2c;cursor:pointer}
+.cl input{width:22px;height:22px;accent-color:#00a862;flex:none;margin-top:2px}
+.cl input:checked+span{color:#7fb89a;text-decoration:line-through}
+.check p{color:#b8d9c7}
+.check a{color:#7fe0b0}
+</style>
+<section class="band check" id="check">
+ <details class="sec in" open>
+  <summary><h2>交卷前 8 項檢查，最常扣分的是輸出格式而不是邏輯</h2></summary>
+  <ul class="cl" id="cl"></ul>
+  <p>完整題解與多種寫法：<a href="https://hackmd.io/@wiimax/tqc-python">TQC+ 程式設計 (Python) 題解紀錄</a></p>
+ </details>
+</section>
+
+<script type="application/json" id="data">[{"k": "輸入轉型", "key": "input() 永遠回傳字串，讀進來第一件事就是轉成題目要的型別。", "trap": "忘記轉型時 \"3\" + \"4\" 會得到 \"34\"，不會報錯，只會答錯。", "v": [{"n": "逐行讀取", "code": "a = int(input())      # 整數\nb = float(input())    # 浮點數\nprint(a + b)\nprint(type(a), type(b))\n", "inp": "3\n4.5", "files": {}}, {"n": "固定筆數", "code": "# 題目說「輸入 5 個整數」就用串列生成式一次讀完\nnums = [int(input()) for _ in range(5)]\nprint(sum(nums), sum(nums) / len(nums))\n", "inp": "10\n20\n30\n40\n50", "files": {}}, {"n": "一行多值", "code": "# 同一行用空白隔開的多個值\na, b = map(int, input().split())\nprint(a * b)\n", "inp": "6 7", "files": {}}]}, {"k": "f-string 格式化", "key": "記住一個公式 {值:對齊 寬度 .精度 型別}，所有對齊與小數題都靠它。", "trap": "數字預設靠右、字串預設靠左；冒號、空白、大小寫要跟範例輸出逐字一樣。", "v": [{"n": "對齊與寬度", "code": "a, b = 23.12, 395.3\nprint(f\"|{a:>7.2f}|{b:>7.2f}|\")   # 寬 7、小數 2 位、靠右\nprint(f\"|{a:<7.2f}|{b:<7.2f}|\")   # 靠左\nn = 42\nprint(f\"|{n:5d}|{n:<5d}|\")         # 整數寬 5\ns = \"Hi\"\nprint(f\"|{s:>6}|{s:<6}|{s:^6}|\")   # 字串右、左、置中\n", "inp": "", "files": {}}, {"n": "套公式後輸出", "code": "import math\nr = float(input())\nprint(f\"Radius = {r:.2f}\")\nprint(f\"Perimeter = {2 * math.pi * r:.2f}\")\nprint(f\"Area = {math.pi * r ** 2:.2f}\")\n", "inp": "10", "files": {}}, {"n": "format() 舊寫法", "code": "x = 3.14159\nprint(\"{:>8.3f}\".format(x))   # 和 f\"{x:>8.3f}\" 相同\nprint(\"{:<8.3f}|\".format(x))\nprint(round(x, 2))             # round 不補 0，固定位數請用格式化\n", "inp": "", "files": {}}]}, {"k": "哨兵迴圈", "key": "「讀到某個值就停」一律用 while True，先判斷結束值，再處理資料。", "trap": "結束值本身（9999、-9999、end）不能被算進總和、最小值或個數。", "v": [{"n": "while True", "code": "nums = []\nwhile True:\n    n = int(input())\n    if n == 9999:       # 先判斷結束值\n        break\n    nums.append(n)      # 再處理\nprint(min(nums))\n", "inp": "5\n-3\n8\n9999", "files": {}}, {"n": "海象運算子", "code": "nums = []\n# 括號要包住 n := int(input())\nwhile (n := int(input())) != 9999:\n    nums.append(n)\nprint(min(nums))\n", "inp": "5\n-3\n8\n9999", "files": {}}, {"n": "iter 哨兵", "code": "# iter(函式, 結束值)：一直呼叫 input()，讀到 \"9999\" 停止\nnums = [int(s) for s in iter(input, \"9999\")]\nprint(min(nums))\n", "inp": "5\n-3\n8\n9999", "files": {}}]}, {"k": "累加與計數", "key": "初值放迴圈外、更新放迴圈內，加總從 0 開始，連乘從 1 開始。", "trap": "range(a, b) 不含 b；初值寫在迴圈裡面會每圈被歸零。", "v": [{"n": "for 累加", "code": "a = int(input())\nb = int(input())\ntotal = 0                    # 初值在迴圈外\nfor i in range(a, b + 1):    # 右邊界 +1\n    if i % 2 == 0:\n        total += i\nprint(total)\n", "inp": "1\n10", "files": {}}, {"n": "sum 一行版", "code": "a = int(input())\nb = int(input())\nprint(sum(i for i in range(a, b + 1) if i % 2 == 0))\n", "inp": "1\n10", "files": {}}, {"n": "連乘與計數", "code": "import math\nn = int(input())\nfact = 1                     # 連乘從 1 開始\nfor i in range(1, n + 1):\n    fact *= i\nprint(fact, math.factorial(n))\nodd = sum(1 for i in range(1, n + 1) if i % 2 == 1)\nprint(\"odd count:\", odd)\n", "inp": "5", "files": {}}]}, {"k": "分支順序與查表", "key": "if/elif 從最嚴格的條件寫起；一對一的對應改用字典查表。", "trap": "分數區間題從高分往下寫（>=90、>=80…），順序寫反會全部落在第一個條件。", "v": [{"n": "由嚴到寬", "code": "n = int(input())\nif n % 15 == 0:            # 最嚴格的先判斷\n    print(\"3 and 5\")\nelif n % 3 == 0:\n    print(\"3\")\nelif n % 5 == 0:\n    print(\"5\")\nelse:\n    print(\"none\")\n", "inp": "30", "files": {}}, {"n": "區間由高到低", "code": "score = int(input())\nif score >= 90:\n    grade = \"A\"\nelif score >= 80:\n    grade = \"B\"\nelif score >= 70:\n    grade = \"C\"\nelse:\n    grade = \"F\"\nprint(grade)\nleap = lambda y: (y % 4 == 0 and y % 100 != 0) or y % 400 == 0\nprint(leap(2000), leap(1900))\n", "inp": "85", "files": {}}, {"n": "字典查表", "code": "n = int(input())\ntable = {10: \"A\", 11: \"B\", 12: \"C\", 13: \"D\", 14: \"E\", 15: \"F\"}\nprint(table.get(n, n))     # 查不到就印原值\ncard = {\"J\": 11, \"Q\": 12, \"K\": 13, \"A\": 1}\ns = \"Q\"\nprint(card[s] if s in card else int(s))\n", "inp": "12", "files": {}}]}, {"k": "容器工具 list/set/dict", "key": "找最大、去重複、算次數各有一行解：max/min、set、dict.get 計數。", "trap": "set 和 dict 輸出前先 sorted()；眾數平手時依題目規定挑選。", "v": [{"n": "最大最小與位置", "code": "lst = [34, 7, 89, 7, 52]\nbig, small = max(lst), min(lst)\nprint(big, lst.index(big))      # 最大值與第一次出現的位置\nprint(small, lst.count(small))  # 最小值與出現次數\nfor i, x in enumerate(lst):     # 同時拿位置和值\n    print(i, x)\n", "inp": "", "files": {}}, {"n": "眾數計數", "code": "lst = [int(input()) for _ in range(8)]\nd = {}\nfor x in lst:\n    d[x] = d.get(x, 0) + 1      # 計數\nmode = max(d, key=d.get)        # 次數最多的鍵\nprint(mode, d[mode])\n", "inp": "3\n5\n3\n9\n5\n3\n1\n2", "files": {}}, {"n": "set 去重排序", "code": "lst = [5, 3, 5, 1, 3, 8]\nuniq = set(lst)                 # 去重複\nprint(len(uniq), max(uniq), min(uniq), sum(uniq))\nprint(sorted(uniq))             # set 沒有順序，輸出前排序\na = {\"b\": 2, \"a\": 1}\nfor k in sorted(a):             # 依鍵排序\n    print(f\"{k}: {a[k]}\")\n", "inp": "", "files": {}}]}, {"k": "字串工具", "key": "反轉用切片、轉換用方法、拆欄位用 split，逐字元處理用 for ch in s。", "trap": "反轉整數用 int(str(n)[::-1]) 時，負號和尾端的 0 要依題意另外處理。", "v": [{"n": "切片與方法", "code": "s = input()\nprint(s[::-1])          # 反轉\nprint(s.upper())        # 全大寫\nprint(s.title())        # 每個字首大寫\nprint(s.count(\"o\"))     # 出現次數\nprint(int(str(1200)[::-1]))  # 21，尾端 0 消失\n", "inp": "hello world", "files": {}}, {"n": "逐字元 ord", "code": "s = input()\ntotal = 0\nfor ch in s:\n    print(f\"ASCII code for '{ch}' is {ord(ch)}\")\n    total += ord(ch)\nprint(total)\nprint(chr(65), \"7\".isdigit(), \"a\".isalpha())\n", "inp": "Hi", "files": {}}, {"n": "split 驗證格式", "code": "s = input()\np = s.split(\"-\")\nok = (len(p) == 3\n      and [len(x) for x in p] == [3, 2, 4]\n      and all(x.isdigit() for x in p))\nprint(\"Valid\" if ok else \"Invalid\")\n", "inp": "123-45-6789", "files": {}}]}, {"k": "巢狀迴圈畫二維", "key": "外層管「列」、內層管「欄」，內層印完用 print() 換行。", "trap": "end=\"\" 之後忘了 print() 會全部擠在一行；也注意行尾不要多印空白。", "v": [{"n": "二維表格", "code": "rows, cols = 3, 4\nfor r in range(1, rows + 1):\n    for c in range(1, cols + 1):\n        print(f\"{c - r:4}\", end=\"\")\n    print()                 # 換行\n", "inp": "", "files": {}}, {"n": "倒三角形", "code": "n = int(input())\nfor i in range(n, 0, -1):\n    print(\" \" * (n - i) + \"*\" * (2 * i - 1))\n", "inp": "4", "files": {}}, {"n": "讀入矩陣", "code": "m = [[int(input()) for _ in range(3)] for _ in range(3)]\nbig = max(max(row) for row in m)\nfor r, row in enumerate(m):\n    for c, x in enumerate(row):\n        if x == big:\n            print(f\"max {big} at ({r}, {c})\")\n", "inp": "4\n9\n2\n7\n1\n5\n3\n8\n6", "files": {}}]}, {"k": "函式骨架", "key": "照題目指定的函式名稱寫 def，函式裡 return 結果，主程式負責讀與印。", "trap": "題目說「回傳」就用 return；函式名稱與參數個數要跟題目一致。", "v": [{"n": "def + return", "code": "def compute(x, y):\n    return x * y          # 回傳，不在函式裡 print\n\na = int(input())\nb = int(input())\nprint(compute(a, b))\n", "inp": "6\n7", "files": {}}, {"n": "輾轉相除", "code": "def compute(a, b):\n    while b:\n        a, b = b, a % b\n    return a\n\nx = int(input())\ny = int(input())\nprint(compute(x, y))\n", "inp": "24\n36", "files": {}}, {"n": "回傳串列", "code": "def compute(n):\n    fib = [1, 1]\n    while len(fib) < n:\n        fib.append(fib[-1] + fib[-2])\n    return fib[:n]\n\nn = int(input())\nprint(*compute(n))        # * 展開，用空白隔開\n", "inp": "10", "files": {}}]}, {"k": "檔案讀取模板", "key": "with open 打開、逐行 split 拆欄，讀完再統計，不用手動 close。", "trap": "每行結尾有換行符，比對前先 strip()；有標題列的檔案記得跳過。", "v": [{"n": "逐行加總", "code": "total = 0\nwith open(\"read.txt\", \"r\", encoding=\"utf-8\") as f:\n    for line in f:\n        for x in line.split():     # 依空白拆開\n            total += int(x)\nprint(total)\n", "inp": "", "files": {"read.txt": "3 7 12\n5 9\n"}}, {"n": "欄位統計", "code": "people = []\nwith open(\"read.txt\", \"r\", encoding=\"utf-8\") as f:\n    for line in f:\n        name, h, w = line.split()\n        people.append((name, float(h), float(w)))\navg_h = sum(p[1] for p in people) / len(people)\nprint(f\"Average height: {avg_h:.2f}\")\ntall = max(people, key=lambda p: p[1])\nprint(\"Tallest:\", tall[0])\n", "inp": "", "files": {"read.txt": "Ben 175 65\nCathy 155 55\nTony 172 75\n"}}, {"n": "讀全部再替換", "code": "fname = input()\nold = input()\nnew = input()\nwith open(fname, \"r\", encoding=\"utf-8\") as f:\n    data = f.read()\nprint(data)\nprint(data.replace(old, new))\n", "inp": "read.txt\nPython\nJava", "files": {"read.txt": "Hello Python\nPython is fun\n"}}]}]</script>
+<script>
+{
+const T=JSON.parse(document.getElementById('data').textContent);
+const C=[
+ ['基本程式設計','先轉型、再套公式、最後格式化輸出。'],
+ ['選擇敘述','條件由嚴到寬，一對一對應就查表。'],
+ ['迴圈敘述','累加器三件事：初值、範圍、更新。'],
+ ['進階控制流程','讀到結束值就停，結束值不算數。'],
+ ['函式','照名稱 def、裡面 return、外面 print。'],
+ ['串列的運作','max/min/count/index 先想有沒有一行解。'],
+ ['數組、集合、詞典','去重用 set、計數用 dict、輸出前 sorted。'],
+ ['字串的運作','切片、方法、split、ord 四把刀。'],
+ ['檔案與異常處理','with open 逐行 split，再交給前面的技巧統計。']
+];
+const Q={
+102:['四個浮點數以兩欄表格輸出',[1,2]],104:['圓半徑求周長與面積',[1,2]],106:['時分秒與距離換算速率',[1,2]],108:['兩點座標求距離',[1,2]],110:['正 n 邊形面積',[1,2]],
+202:['判斷 3 或 5 的倍數',[5]],204:['依運算子做四則運算',[5,2]],206:['分數轉等第',[5]],208:['10–15 轉成 A–F',[5]],210:['三邊能否構成三角形',[5,2]],
+302:['區間內偶數和',[4]],304:['1 到 a 中 5 的倍數和',[4]],306:['階乘',[4]],308:['各位數字和',[4,7]],310:['有理化數列加總',[4,2]],
+402:['讀到 9999 求最小值',[3,6]],404:['反轉整數',[7]],406:['BMI 分級，讀到 -9999',[3,5,2]],408:['10 個整數統計奇偶個數',[1,4]],410:['倒三角形星號圖',[8]],
+502:['compute 回傳乘積',[9]],504:['compute 回傳次方',[9]],506:['一元二次方程式求根',[9,5,2]],508:['最大公因數',[9]],510:['費氏數列前 n 項',[9,4]],
+602:['撲克牌點數加總',[5,4]],604:['10 個整數求眾數與次數',[1,6]],606:['輸出 c − r 二維表格',[8,2]],608:['3×3 矩陣最大最小與位置',[8,6]],610:['4 週 × 3 天成績統計',[1,6,2]],
+702:['兩組 tuple 合併與排序',[3,6]],704:['set 去重後統計',[3,6]],706:['是否含全部 26 個字母',[7,6]],708:['兩個字典合併依鍵排序',[3,6]],710:['字典查詢鍵是否存在',[6]],
+802:['字元 ASCII 碼與加總',[7,4]],804:['轉大寫與 Title Case',[7]],806:['指定字元出現次數',[9,7]],808:['社會安全號碼格式驗證',[7]],810:['每行浮點數的最大最小差',[7,6,2]],
+902:['讀檔加總所有數字',[10,4]],904:['讀檔求平均與最高、最重者',[10,6]],906:['檔案內容字串替換',[10,7]],908:['恰好出現 n 次的單字',[10,6]],910:['讀檔統計男女人數',[10,4]]
+};
+const S=[['0–3 分','讀題四問',10,'下方四個問題，之後每題都先問一遍'],['3–23 分','10 張技巧卡',67,'每張 2 分鐘：重點、切換寫法、記一個陷阱'],['23–28 分','動手跑 3 次',17,'每張卡改一個輸入或一行程式，按執行看結果'],['28–30 分','交卷檢查',6,'看最後一段的 8 項清單']];
+const P=[
+ ['按了執行，程式好像當掉不動','程式其實正停在 <code class="x">input()</code> 等你輸入，而且題目通常不印提示文字。','點一下下方「終端機」面板，輸入資料後按 Enter。'],
+ ['用右上角 ▷ Run Code 執行，沒辦法輸入','那是 Code Runner 擴充功能，結果顯示在唯讀的「輸出」面板，不能打字。','改用「執行 Python 檔案」，或在設定勾選 <code class="x">code-runner.runInTerminal</code>。'],
+ ['改了程式，執行結果卻沒變','檔案還沒存檔，分頁標籤上有白色圓點 ●，有些執行方式會跑到舊版本。','養成 Ctrl+S 的習慣，或開啟「檔案 → 自動儲存」。'],
+ ['<code>FileNotFoundError: read.txt</code>','終端機的目前資料夾不是 .py 檔所在的資料夾，相對路徑找不到檔案。','用「檔案 → 開啟資料夾」打開題目資料夾；或在設定勾選 <code class="x">python.terminal.executeInFileDir</code>。'],
+ ['<code>SyntaxError: invalid character</code>','打到中文輸入法的全形符號，例如 （ ） ： ， “ ”。','切回英文半形再打，錯誤訊息的那一行通常就是位置。'],
+ ['<code>IndentationError</code> 或 <code>TabError</code>','從網頁、PDF 或聊天軟體貼程式，混進了 Tab 和空白。','看右下角「空格: 4」，用命令「將縮排轉換為空格」，再重新對齊。'],
+ ['檔名取成 math.py、random.py 後 import 出錯','自己的檔案和標準函式庫同名，import 先找到自己的檔案。','把檔案改名，並刪掉同資料夾裡的 __pycache__。'],
+ ['貼上整段測資後，程式還在等','最後一行沒有換行，或測資筆數比程式要讀的少。','貼上後再按一次 Enter；數一下 input() 的次數和測資行數。'],
+ ['<code>UnicodeDecodeError: \'cp950\'</code>','Windows 開檔預設用 cp950 編碼，讀到 UTF-8 的中文就失敗。','開檔加上 <code class="x">encoding="utf-8"</code>。'],
+ ['上一次的程式還沒結束又按執行','舊程式還在終端機等輸入，新打的字被舊程式讀走。','在終端機按 Ctrl+C 中止，或按垃圾桶圖示關掉終端機再執行。'],
+ ['終端機出現 <code>&gt;&gt;&gt;</code> 提示','按到 Shift+Enter，進入 Python 互動模式，只執行了選取的那一行。','輸入 <code class="x">exit()</code> 離開，改用執行整個檔案。'],
+ ['有紅色波浪線，或明明沒波浪卻跑錯','波浪線是編輯器的提示，可能是選錯直譯器；沒有波浪也不代表邏輯正確。','以實際執行結果為準，確認狀態列右下角選到正確的 Python 版本。']
+];
+const L=['輸出格式逐字對照範例：空白、冒號、大小寫、換行','小數位數與寬度符合題目（:.2f、:7.2f）','input() 的值都轉了型別','range 的右邊界有沒有 +1','結束值（9999、-9999、end）沒被算進去','if/elif 由嚴到寬，等號邊界有測','set、dict 輸出前有 sorted()','函式名稱、檔名、參數跟題目一字不差'];
+const HINT=[[/EOFError/,'輸入筆數不夠：程式還在等下一個 input()，請在左邊輸入框補資料。'],[/invalid literal for int/,'int() 收到不是整數的文字：檢查有沒有多餘空白、空行，或輸入的是小數。'],[/could not convert string to float/,'float() 收到無法轉成數字的文字。'],[/FileNotFoundError/,'找不到檔案：檢查檔名；在 VS Code 還要檢查終端機的目前資料夾。'],[/invalid character/,'有全形符號，例如 （ ） ： ，，請切換成半形英文輸入。'],[/IndentationError|TabError/,'縮排不一致：同一個區塊要用相同數量的空白。'],[/NameError/,'用到還沒定義或拼錯的名稱。'],[/ZeroDivisionError/,'除以 0：檢查分母或空串列。'],[/can only concatenate str/,'字串和數字不能直接相加：忘了轉型，或改用 f-string。'],[/IndexError/,'索引超出範圍：檢查迴圈範圍或串列長度。'],[/SyntaxError/,'語法錯誤：檢查冒號、括號是否成對、引號是否關閉。']];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---- Python highlighter, VS Code Dark+ ---- */
+const CTRL=new Set('if elif else for while break continue return import from as with try except finally raise yield pass del global nonlocal assert'.split(' '));
+const BLUE=new Set('def class lambda and or not in is True False None'.split(' '));
+const TYPES=new Set('int float str list dict set tuple bool object Exception ValueError'.split(' '));
+const MODS=new Set('math statistics re random sys os io'.split(' '));
+const RX=/(#[^\n]*)|((?:[rRbBfFuU]{1,2})?(?:'''[\s\S]*?'''|"""[\s\S]*?"""|'(?:\\.|[^'\\\n])*'?|"(?:\\.|[^"\\\n])*"?))|(\d+(?:\.\d*)?(?:[eE][+-]?\d+)?|\.\d+)|([A-Za-z_]\w*)|(\s+)|([\s\S])/g;
+const sp=(c,t)=>`<span class="${c}">${esc(t)}</span>`;
+function strHL(t){
+ const m=t.match(/^([rRbBfFuU]*)(['"]{3}|['"])([\s\S]*?)(\2)?$/);
+ if(!m)return sp('s',t);
+ const [,pre,q,body,end='']=m,isF=/f/i.test(pre),raw=/r/i.test(pre);
+ const lit=s=>raw?sp('s',s):s.split(/(\\.)/).map((x,i)=>x?(i%2?sp('e',x):sp('s',x)):'').join('');
+ let h=pre?sp('b',pre):'';h+=sp('s',q);
+ if(!isF)h+=lit(body);
+ else body.split(/(\{\{|\}\}|\{[^{}]*\})/).forEach((x,i)=>{
+  if(!x)return;
+  if(i%2===0||x==='{{'||x==='}}'){h+=lit(x);return}
+  const inner=x.slice(1,-1);let d=0,cut=-1;
+  for(let j=0;j<inner.length;j++){const ch=inner[j];if('([{'.includes(ch))d++;else if(')]}'.includes(ch))d--;else if(ch===':'&&!d){cut=j;break}}
+  const ex=cut<0?inner:inner.slice(0,cut),spec=cut<0?'':inner.slice(cut);
+  h+=sp('b','{')+hl(ex)+(spec?sp('b',spec):'')+sp('b','}');
+ });
+ return h+sp('s',end);
+}
+function hl(src){
+ const toks=[];let m;RX.lastIndex=0;
+ while((m=RX.exec(src))){const g=m[1]?'c':m[2]!==undefined?'s':m[3]?'n':m[4]?'w':m[5]?'ws':'o';toks.push([g,m[0]])}
+ let out='',prev='',prev2='',defNext=false,importCtx=false;
+ toks.forEach((tk,i)=>{
+  const [g,t]=tk;
+  if(g==='ws'){out+=esc(t);if(t.includes('\n'))importCtx=false;return}
+  if(g==='c')out+=sp('c',t);
+  else if(g==='s')out+=strHL(t);
+  else if(g==='n')out+=sp('nu',t);
+  else if(g==='w'){
+   let j=i+1;while(toks[j]&&toks[j][0]==='ws'&&!toks[j][1].includes('\n'))j++;
+   const call=toks[j]&&toks[j][1]==='(';
+   if(CTRL.has(t)){out+=sp('k',t);if(t==='import'||t==='from')importCtx=true}
+   else if(BLUE.has(t)){out+=sp('b',t);if(t==='def'||t==='class')defNext=t}
+   else if(defNext){out+=sp(defNext==='class'?'t':'f',t);defNext=false}
+   else if(importCtx||MODS.has(t)&&prev!=='.')out+=sp('t',t);
+   else if(TYPES.has(t)&&prev!=='.')out+=sp('t',t);
+   else if(call)out+=sp('f',t);
+   else out+=sp('v',t);
+  }else out+=esc(t);
+  prev2=prev;prev=t;
+ });
+ return out;
+}
+
+/* ---- Python runner: Pyodide in a Web Worker ---- */
+const PYV='0.27.2',PYURL=`https://cdn.jsdelivr.net/pyodide/v${PYV}/full/`;
+const RUNNER=`
+import sys, io, traceback
+def _run(src, inp):
+    sys.stdin = io.StringIO(inp)
+    out = io.StringIO()
+    sys.stdout = out
+    sys.stderr = out
+    err = ""
+    try:
+        exec(compile(src, "main.py", "exec"), {"__name__": "__main__"})
+    except SystemExit:
+        pass
+    except BaseException:
+        et, ev, tb = sys.exc_info()
+        err = "".join(traceback.format_exception(et, ev, tb.tb_next))
+    finally:
+        sys.stdout = sys.__stdout__
+        sys.stderr = sys.__stderr__
+        sys.stdin = sys.__stdin__
+    return out.getvalue(), err
+`;
+const WK=`importScripts("${PYURL}pyodide.js");
+let py;const ready=(async()=>{try{py=await loadPyodide({indexURL:"${PYURL}"});py.runPython(${JSON.stringify(RUNNER)});postMessage({t:"ready"})}catch(e){postMessage({t:"fail",m:String(e)})}})();
+onmessage=async e=>{await ready;const {id,src,inp,files}=e.data;try{for(const [n,c] of Object.entries(files||{}))py.FS.writeFile(n,c);const r=py.globals.get("_run")(src,inp);const [o,er]=r.toJs();r.destroy();postMessage({t:"done",id,o,er})}catch(x){postMessage({t:"done",id,o:"",er:String(x)})}};`;
+let wk=null,wkReady=null,jobs={},jid=0;
+function worker(status){
+ if(wkReady)return wkReady;
+ status('正在載入 Python 執行環境…（第一次約需幾秒）');
+ wkReady=new Promise((res,rej)=>{
+  try{wk=new Worker(URL.createObjectURL(new Blob([WK],{type:'text/javascript'})))}catch(e){wkReady=null;rej('瀏覽器不允許啟動執行環境');return}
+  wk.onmessage=e=>{const d=e.data;
+   if(d.t==='ready')res();
+   else if(d.t==='fail'){wkReady=null;rej('無法載入 Python 執行環境，請檢查網路後再試一次')}
+   else if(d.t==='done'&&jobs[d.id]){jobs[d.id](d);delete jobs[d.id]}};
+  wk.onerror=()=>{wkReady=null;rej('無法載入 Python 執行環境，請檢查網路後再試一次')};
+ });
+ return wkReady;
+}
+function kill(){if(wk)wk.terminate();wk=null;wkReady=null;jobs={}}
+async function runPy(src,inp,files,status){
+ await worker(status);
+ status('執行中…');
+ return new Promise(res=>{
+  const id=++jid;
+  const to=setTimeout(()=>{kill();res({o:'',er:'TimeoutError: 執行超過 5 秒被中止',timeout:true})},5000);
+  jobs[id]=d=>{clearTimeout(to);res(d)};
+  wk.postMessage({id,src,inp,files});
+ });
+}
+
+/* ---- hero map ---- */
+const nums=Object.keys(Q).map(Number);
+let tSel=0,qSel=402;
+$('tbar').innerHTML='<button class="tb" data-t="0">全部</button>'+T.map((t,i)=>`<button class="tb" data-t="${i+1}">T${i+1} ${esc(t.k)}</button>`).join('');
+$('grid').innerHTML=C.map((c,i)=>`<div class="row"><b>${i+1} ${c[0]}</b>${nums.filter(n=>Math.floor(n/100)===i+1).map(n=>`<button class="q" data-q="${n}" aria-label="第 ${n} 題">${n}</button>`).join('')}</div>`).join('');
+function draw(){
+ document.querySelectorAll('.tb').forEach(b=>b.classList.toggle('on',+b.dataset.t===tSel));
+ document.querySelectorAll('.q').forEach(b=>{const q=+b.dataset.q,has=Q[q][1].includes(tSel);
+  b.classList.toggle('sel',q===qSel);b.classList.toggle('on',tSel>0&&has&&q!==qSel);b.classList.toggle('dim',tSel>0&&!has&&q!==qSel)});
+ if(tSel){const list=nums.filter(n=>Q[n][1].includes(tSel)),t=T[tSel-1];
+  $('panel').innerHTML=`<h3>T${tSel} ${esc(t.k)}</h3><p class="what">${esc(t.key)}</p><p class="what">可解 ${list.length} 題：${list.join('、')}</p><a href="#t${tSel}" data-open="${tSel}">看寫法並執行<span>跳到技巧卡</span></a>`;
+ }else{const [w,ts]=Q[qSel];
+  $('panel').innerHTML=`<h3>${qSel}</h3><p class="what">${w}</p>`+ts.map(t=>`<a href="#t${t}" data-open="${t}">T${t} ${esc(T[t-1].k)}<span>${esc(T[t-1].key)}</span></a>`).join('');}
+}
+$('tbar').addEventListener('click',e=>{const b=e.target.closest('.tb');if(!b)return;tSel=+b.dataset.t;draw()});
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.q');if(!b)return;qSel=+b.dataset.q;tSel=0;draw()});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-open]');if(a){const d=$('t'+a.dataset.open);if(d)d.open=true}});
+
+$('steps').innerHTML=S.map(s=>`<div class="st"><span class="t">${s[0]}</span><div class="bar"><i style="width:${s[2]}%"></i><b>${s[1]}</b><small>${s[3]}</small></div></div>`).join('');
+
+/* ---- technique cards ---- */
+$('nav').innerHTML=T.map((t,i)=>`<a href="#t${i+1}" data-open="${i+1}">T${i+1} ${esc(t.k)}</a>`).join('');
+$('cards').innerHTML=T.map((t,i)=>{const list=nums.filter(n=>Q[n][1].includes(i+1));
+ return `<details class="card" id="t${i+1}" open><summary><span class="n">T${i+1} · 可解 ${list.length} 題</span><h3>${esc(t.k)}</h3><p class="key">${esc(t.key)}</p></summary>
+ <div class="body" data-i="${i}">
+  <div class="tabs" role="tablist" aria-label="${esc(t.k)} 的寫法">${t.v.map((v,j)=>`<button role="tab" data-j="${j}" aria-selected="${j===0}">${esc(v.n)}</button>`).join('')}</div>
+  <div class="ed"><div class="ln" aria-hidden="true"></div><div class="box"><pre aria-hidden="true"><code></code></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="${esc(t.k)} 程式碼"></textarea></div></div>
+  <div class="run"><button class="go">▶ 執行</button><button class="ghost rs">還原</button><label><input type="checkbox" class="dots"> 顯示空白</label><span class="msg" aria-live="polite"></span></div>
+  <details class="io"><summary>測試輸入與執行結果</summary><div class="iog">
+   <div><label>輸入（每行一筆，像在終端機打字）</label><textarea class="inp" spellcheck="false"></textarea><div class="fl"></div></div>
+   <div><label>輸出</label><pre class="out"></pre></div></div></details>
+  <p class="trap"><b>陷阱：</b>${esc(t.trap)}</p>
+  <div class="qs"><em>適用</em>${list.map(n=>`<button data-q="${n}">${n}</button>`).join('')}</div>
+ </div></details>`}).join('');
+
+const st=T.map(t=>({j:0,code:t.v.map(v=>v.code),inp:t.v.map(v=>v.inp),files:t.v.map(v=>({...v.files}))}));
+function paint(b){
+ const i=+b.dataset.i,s=st[i],ta=b.querySelector('.box textarea'),v=ta.value;
+ b.querySelector('.box code').innerHTML=hl(v)+'\n';
+ b.querySelector('.ln').textContent=v.split('\n').map((_,k)=>k+1).join('\n');
+ s.code[s.j]=v;
+}
+function load(b){
+ const i=+b.dataset.i,s=st[i],j=s.j;
+ b.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',+x.dataset.j===j));
+ b.querySelector('.box textarea').value=s.code[j];
+ b.querySelector('.inp').value=s.inp[j];
+ const f=s.files[j];
+ b.querySelector('.fl').innerHTML=Object.keys(f).map(n=>`<label style="margin-top:8px">檔案 ${esc(n)} 的內容</label><textarea class="fi" data-n="${esc(n)}" spellcheck="false">${esc(f[n])}</textarea>`).join('');
+ b.querySelector('.out').textContent='';b.querySelector('.msg').textContent='';
+ paint(b);
+}
+function show(b,o,er){
+ const dots=b.querySelector('.dots').checked;
+ const fmt=s=>dots?s.split('\n').map(l=>{const m=l.match(/^(.*?)( *)$/);return esc(m[1]).replace(/ /g,'<span class="sp">·</span>')+(m[2]?`<span class="tr">${'·'.repeat(m[2].length)}</span>`:'')}).join('<span class="sp">↵</span>\n'):esc(s);
+ let h=fmt(o);
+ if(er){const lines=er.trim().split('\n');const hint=HINT.find(([r])=>r.test(er));
+  h+=(o?'\n':'')+`<span class="er">${esc(lines.slice(-4).join('\n'))}</span>`+(hint?`\n<span class="hint">提示：${esc(hint[1])}</span>`:'')}
+ b.querySelector('.out').innerHTML=h||'<span class="sp">（沒有輸出）</span>';
+}
+document.querySelectorAll('.card .body').forEach(b=>{
+ const i=+b.dataset.i,s=st[i],ta=b.querySelector('.box textarea');
+ load(b);
+ ta.addEventListener('input',()=>paint(b));
+ ta.addEventListener('keydown',e=>{
+  if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();ta.setRangeText('    ',ta.selectionStart,ta.selectionEnd,'end');paint(b)}
+  else if(e.key==='Enter'&&!e.isComposing){
+   const p=ta.selectionStart,line=ta.value.slice(0,p).split('\n').pop(),ind=line.match(/^ */)[0]+(/:\s*$/.test(line)?'    ':'');
+   if(ind){e.preventDefault();ta.setRangeText('\n'+ind,p,ta.selectionEnd,'end');paint(b)}
+  }
+ });
+ b.querySelector('.tabs').addEventListener('click',e=>{const x=e.target.closest('[role=tab]');if(!x)return;s.j=+x.dataset.j;load(b)});
+ b.querySelector('.inp').addEventListener('input',e=>{s.inp[s.j]=e.target.value});
+ b.querySelector('.fl').addEventListener('input',e=>{const f=e.target.closest('.fi');if(f)s.files[s.j][f.dataset.n]=f.value});
+ b.querySelector('.rs').addEventListener('click',()=>{const v=T[i].v[s.j];s.code[s.j]=v.code;s.inp[s.j]=v.inp;s.files[s.j]={...v.files};load(b)});
+ b.querySelector('.dots').addEventListener('change',()=>{if(b._r)show(b,b._r.o,b._r.er)});
+ b.querySelector('.qs').addEventListener('click',e=>{const q=e.target.closest('button');if(!q)return;qSel=+q.dataset.q;tSel=0;draw();document.querySelector('.hero').scrollIntoView()});
+ const go=b.querySelector('.go'),msg=b.querySelector('.msg'),status=t=>msg.textContent=t;
+ go.addEventListener('click',async()=>{
+  b.querySelector('.io').open=true;go.disabled=true;
+  const inp=s.inp[s.j],src=s.code[s.j];
+  try{
+   const t0=performance.now();
+   const r=await runPy(src,inp.endsWith('\n')||!inp?inp:inp+'\n',s.files[s.j],status);
+   b._r=r;show(b,r.o,r.timeout?'TimeoutError: 執行超過 5 秒被中止\n可能是無窮迴圈，例如哨兵值一直沒讀到。':r.er);
+   status(r.er?'執行出錯':`完成，${Math.round(performance.now()-t0)} ms`);
+  }catch(e){status(String(e))}
+  go.disabled=false;
+ });
+});
+const tog=$('tog');
+tog.addEventListener('click',()=>{const cards=[...document.querySelectorAll('.card')],anyOpen=cards.some(c=>c.open);cards.forEach(c=>c.open=!anyOpen);tog.textContent=anyOpen?'全部展開':'全部收合'});
+
+$('pits').innerHTML=P.map(p=>`<details class="pit"><summary><span>${p[0]}</span></summary><div class="why"><p><b>原因</b>　${p[1]}</p><p><b>解法</b>　${p[2]}</p></div></details>`).join('');
+
+$('ctab').innerHTML=C.map((c,i)=>{const qs=nums.filter(n=>Math.floor(n/100)===i+1),cnt={};
+ qs.forEach(n=>Q[n][1].forEach(t=>cnt[t]=(cnt[t]||0)+1));
+ const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([t])=>`<span class="tag">T${t} ${esc(T[t-1].k)}</span>`).join('');
+ return `<tr><td>${i+1} ${c[0]}</td><td>${qs.join('、')}</td><td>${top}</td><td>${c[1]}</td></tr>`}).join('');
+
+$('cl').innerHTML=L.map((l,i)=>`<li><label><input type="checkbox" id="ck${i}"><span>${l}</span></label></li>`).join('');
+draw();
+}
+</script>
+</body>
+</html>
