@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="多媒體系統 W16：把 W15 的短影音腳本串成會好好失敗的管線。最小架構圖、13 個故障注入情境的實測結果、正常／邊界／錯誤三類測試、錯誤訊息健檢、重試與備援模擬、風險清單與五分鐘小報告計時器。">
+<title>W16 系統整合、測試與錯誤處理實驗室</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: lab notebook — sticky index; architecture map, fault-injection runs (measured), test sorting cards, error message audit, retry/fallback simulator, risk register, 5-minute talk timer. Same identity as the W08–W15 labs. */
+:root{
+  --bg:#121212; --surface:#1b1b1a; --sunk:#0c0c0c; --fg:#f2f0ea; --muted:#9c988f; --line:#33322f;
+  --accent:#ff7a1a; --accent-ink:#121212; --good:#5fc48a; --bad:#ff6b5e;
+  --display:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
+  --bg:#f6f4ef; --surface:#ffffff; --sunk:#ebe8e1; --fg:#1b1a17; --muted:#6b675f; --line:#d9d5cc;
+  --accent:#d95f00; --accent-ink:#ffffff; --good:#1e8a50; --bad:#c7362b; color-scheme:light}}
+:root[data-theme="light"]{
+  --bg:#f6f4ef; --surface:#ffffff; --sunk:#ebe8e1; --fg:#1b1a17; --muted:#6b675f; --line:#d9d5cc;
+  --accent:#d95f00; --accent-ink:#ffffff; --good:#1e8a50; --bad:#c7362b; color-scheme:light}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.7;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(2rem,5vw,3.4rem);font-weight:900}
+h2{font-size:clamp(1.45rem,3vw,2rem);font-weight:900}
+p{margin:0}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.eyebrow{font-family:var(--mono);font-size:.78rem;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.acc{color:var(--accent)} .muted{color:var(--muted)} a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:21;background:var(--bg)}
+.top .wrap{display:flex;gap:16px;align-items:center;padding-block:10px}
+.top .brand{font-family:var(--mono);font-weight:600;white-space:nowrap}
+.top nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.top nav a{color:var(--muted);text-decoration:none;font-size:.88rem;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.top nav a:hover,.top nav a.on{color:var(--fg);background:var(--surface)}
+.top nav .sep{color:var(--line);padding:4px 2px}
+.top .theme{margin-left:auto;flex:none;font-size:.82rem;padding:5px 12px;white-space:nowrap}
+.hero{padding-block:48px 24px;display:grid;gap:18px}
+.hero p.lede{max-width:46em;color:var(--muted);font-size:1.05rem}
+.views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.views div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:2px}
+.views b{font-size:1.05rem} .views span{color:var(--muted);font-size:.88rem}
+@media (max-width:700px){.views{grid-template-columns:minmax(0,1fr)}}
+.part{margin-top:24px;padding:14px 0;border-top:3px solid var(--accent);display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.part b{font-size:1.2rem} .part span{color:var(--muted)}
+button{font:inherit;font-size:.92rem;font-weight:700;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);padding:8px 16px;cursor:pointer}
+button:hover{border-color:var(--fg)} button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)} button.ghost{background:transparent}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+section.bench{padding-block:48px;border-top:1px solid var(--line);scroll-margin-top:64px}
+.bench-head{display:grid;gap:8px;margin-bottom:22px;max-width:52em}
+.bench-head .q{color:var(--muted)}
+.cols{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:28px;align-items:start}
+@media (max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.ctrl{display:grid;gap:14px}
+.ctrl label{display:grid;gap:4px;font-size:.92rem}
+.ctrl label .lab{display:flex;justify-content:space-between;gap:8px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font-size:.82rem;padding:5px 12px;font-weight:500}
+.seg button.on{border-color:var(--accent);color:var(--accent)}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:14px;min-width:0}
+.stats{display:flex;flex-wrap:wrap;gap:24px}
+.stat .v{font-family:var(--mono);font-size:1.6rem;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat .k{font-size:.8rem;color:var(--muted)}
+.try{border-left:3px solid var(--accent);padding:8px 14px;background:var(--sunk);border-radius:0 8px 8px 0;font-size:.93rem}
+.try b{color:var(--accent)}
+canvas{width:100%;height:auto;display:block;border-radius:8px;background:var(--sunk)}
+.cap{font-size:.8rem;color:var(--muted);margin-top:-6px}
+.chk{display:flex;gap:8px;align-items:center;font-size:.92rem}
+.chk input{accent-color:var(--accent);width:18px;height:18px}
+.quiz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:820px){.quiz{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.qc{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px}
+.qc select{font:inherit;font-size:.88rem;background:var(--sunk);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px}
+.qc.ok{border-color:var(--good)} .qc.no{border-color:var(--bad)}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--muted);font-size:.92rem}
+.drop.over{border-color:var(--accent);color:var(--fg)}
+footer{border-top:1px solid var(--line);padding-block:32px 48px;color:var(--muted);font-size:.88rem}
+.links{display:flex;flex-wrap:wrap;gap:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.anim{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:820px){.anim{grid-template-columns:minmax(0,1fr)}}
+.anim figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:grid}
+.anim video{width:100%;aspect-ratio:16/9;display:block;background:#000}
+.anim figcaption{padding:10px 14px 12px;font-size:.86rem;color:var(--muted)}
+.anim figcaption b{color:var(--fg);display:block;font-size:.98rem}
+pre.code{font-family:var(--mono);font-size:.82rem;line-height:1.55;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+code{font-family:var(--mono);font-size:.9em}
+.tablewrap{overflow-x:auto}
+table.tb{border-collapse:collapse;width:100%;font-size:.88rem}
+table.tb th,table.tb td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;white-space:nowrap}
+table.tb th{font-weight:500;color:var(--muted);font-size:.8rem}
+table.tb td.num{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+table.tb tr.bad td{color:var(--bad)}
+.pipe{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pipe span{font-size:.8rem;border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.pipe i{color:var(--muted);font-style:normal}
+.qz{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.qcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:10px;align-content:start}
+.qcard .opts{display:flex;flex-wrap:wrap;gap:6px}
+.qcard .opts button{font-size:.82rem;padding:5px 10px;font-weight:500;text-align:left}
+.qcard .opts button.right{border-color:var(--good);color:var(--good)}
+.qcard .opts button.wrong{border-color:var(--bad);color:var(--bad)}
+.qcard .fb{font-size:.86rem;color:var(--muted);min-height:1.4em}
+input[type=range]:disabled{opacity:.4}
+.ctrl label.chk,.form label.chk{display:flex;gap:8px;align-items:center}
+input[type=text],textarea,select{font:inherit;font-size:.92rem;background:var(--sunk);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:7px 10px;width:100%}
+textarea{min-height:72px;resize:vertical;line-height:1.6}
+.form label{display:grid;gap:4px;font-size:.92rem}
+.chks{display:flex;flex-wrap:wrap;gap:4px 16px}
+.flow{display:flex;align-items:stretch;gap:6px;overflow-x:auto;padding:6px 0;scrollbar-width:thin}
+.flow .fl{font-family:var(--mono);font-weight:600;color:var(--accent);align-self:center;min-width:3.4em}
+.flow i{color:var(--muted);font-style:normal;align-self:center}
+.flow button{display:grid;gap:2px;text-align:left;min-width:128px;font-weight:600;padding:8px 12px}
+.flow button small{font-weight:400;color:var(--muted);font-size:.78rem}
+.flow button.on{border-color:var(--accent);color:var(--accent)}
+.zgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:820px){.zgrid{grid-template-columns:minmax(0,1fr)}}
+.zcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;gap:10px;align-content:start;min-width:0}
+.zcard h3{font-size:1.02rem}
+.warncard{border-color:var(--bad)}
+dl.kv{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:6px 12px;margin:0;font-size:.9rem}
+dl.kv dt{color:var(--muted)} dl.kv dd{margin:0}
+ul.tight{margin:0;padding-left:1.2em;display:grid;gap:6px;font-size:.9rem}
+.align{display:flex;flex-wrap:wrap;gap:4px}
+.ac{display:grid;grid-template-rows:auto auto;min-width:2em;text-align:center;border:1px solid var(--line);border-radius:6px;background:var(--sunk);position:relative;padding:2px 4px;font-family:var(--mono)}
+.ac b{font-weight:500;line-height:1.5}.ac b+b{border-top:1px dashed var(--line)}
+.ac i{position:absolute;top:-9px;right:-6px;font-style:normal;font-size:.62rem;font-weight:700;border-radius:4px;padding:0 3px;color:var(--accent-ink)}
+.ac.tS{border-color:var(--accent)}.ac.tS i,.lgS{background:var(--accent)}
+.ac.tD{border-color:var(--bad)}.ac.tD i,.lgD{background:var(--bad)}
+.ac.tI{border-color:var(--good)}.ac.tI i,.lgI{background:var(--good)}
+.lgS,.lgD,.lgI{color:var(--accent-ink);border-radius:4px;padding:0 6px;margin-right:4px}
+td.wrap{white-space:normal;word-break:break-all}
+.bars{display:grid;gap:10px}
+.bars .br{display:grid;grid-template-columns:5em minmax(0,1fr) 8.5em;gap:10px;align-items:center;font-size:.9rem}
+.bars .bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.bars .bar i{display:block;height:100%;background:var(--accent)}
+.score select{width:auto;padding:4px 6px}
+.scenario .qcard{max-width:none}
+.pair2{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.pair2 canvas{max-width:100%;height:auto;border-radius:8px;background:var(--sunk)}
+.pair2 figure{margin:0;display:grid;gap:4px;flex:1 1 280px;min-width:0}
+.pair2 figure canvas{width:100%}
+#yCv,#qCv,#mCv{width:100%;cursor:crosshair;image-rendering:auto}
+#yCv{flex:1 1 320px;width:auto;max-width:100%} #yZm{width:min(272px,40vw);image-rendering:pixelated}
+table.coef{border-collapse:collapse;font-family:var(--mono);font-size:.74rem}
+table.coef td{border:1px solid var(--line);padding:2px 4px;text-align:right;min-width:2.6em}
+table.coef td.z{color:var(--muted);text-decoration:line-through;opacity:.6}
+table.coef td.nz{color:var(--accent);font-weight:600}
+.gopbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:end}
+.glab{font-size:.8rem;color:var(--muted);white-space:nowrap}
+.grow{display:flex;gap:3px;overflow-x:auto;padding-bottom:4px}
+.gf{position:relative;flex:0 0 26px;height:96px;padding:0;border-radius:5px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-weight:600;background:var(--sunk)}
+.gf i{position:absolute;left:3px;right:3px;bottom:30px;border-radius:3px;background:var(--line)}
+.gf b{font-size:.78rem;line-height:1}.gf small{font-size:.6rem;color:var(--muted);margin-bottom:3px}
+.gf.gI i{background:var(--accent)}.gf.gP i{background:var(--fg);opacity:.55}.gf.gB i{background:var(--muted);opacity:.5}
+.gf{max-height:none}.gf i{max-height:60px}
+.gf.need{border-color:var(--good);box-shadow:0 0 0 2px var(--good) inset}
+.gf.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.gf.cut::after{content:"✂";position:absolute;top:-2px;font-size:.7rem;color:var(--bad)}
+.box .ctn{border:2px solid var(--accent);border-radius:10px;padding:12px;display:grid;gap:8px}
+.box .ctn>small{color:var(--muted);font-family:var(--mono);font-size:.78rem}
+.box .st{display:flex;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--sunk);font-size:.9rem}
+.box .st-video{border-left:4px solid var(--accent)}.box .st-audio{border-left:4px solid var(--good)}.box .st-meta,.box .st-data{border-left:4px solid var(--muted)}
+.warn{color:var(--bad)}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.tcard{display:grid;gap:8px;align-content:start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;color:var(--fg);text-decoration:none}
+.tcard:hover{border-color:var(--accent)}.tcard p{font-size:.9rem;margin:0}
+.pill{font-size:.72rem;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted);white-space:nowrap}
+#eOrig,#eDec{width:100%;height:auto}
+</style>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}img{max-width:100%}
+.svgt{font-family:var(--body)}
+.flow.stages button{min-width:118px;opacity:1}.flow.stages button[disabled]{cursor:default;color:var(--fg)}
+.flow.stages button small{font-family:var(--mono)}
+.cmdtoks{display:flex;flex-wrap:wrap;gap:6px}
+.tok{font-family:var(--mono);font-size:.76rem;padding:3px 8px;border-radius:6px;border:1px solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--fg)}
+ul.pf{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:.9rem}
+ul.pf li{padding:6px 10px;border-radius:6px;background:var(--sunk);border-left:4px solid var(--line)}
+ul.pf li b{font-family:var(--mono);font-size:.74rem;margin-right:8px}
+.pf-error{border-left-color:var(--bad)!important}.pf-error b{color:var(--bad)}
+.pf-warning{border-left-color:var(--accent)!important}.pf-warning b{color:var(--accent)}
+.stat .v.bad,.bad{color:var(--bad)}.ok{color:var(--good)}
+.chks2{display:grid;gap:6px}.chks2 label{font-size:.9rem;align-items:flex-start}
+details summary{cursor:pointer;color:var(--muted);font-size:.92rem}
+table.wraptb td{white-space:normal;vertical-align:middle}
+table.wraptb input,table.wraptb select{padding:4px 6px;font-size:.86rem}
+.qcard .opts button.right{background:color-mix(in srgb,var(--good) 12%,transparent)}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <span class="brand">W16<span class="acc">／</span>系統整合、測試與錯誤處理</span>
+  <nav id="nav">
+    <a href="#arch">架構圖</a><a href="#sim">故障注入</a><span class="sep">｜</span>
+    <a href="#tests">三類測試</a><a href="#msgs">錯誤訊息</a><a href="#retry">重試與備援</a><span class="sep">｜</span>
+    <a href="#risk">風險清單</a><a href="#talk">五分鐘小報告</a><a href="#check">繳交檢核</a>
+  </nav>
+  <button class="ghost theme" id="themeBtn" type="button" aria-label="切換深色／淺色">☾ 深色</button>
+</div></header>
+
+<main class="wrap">
+  <div class="hero">
+    <span class="eyebrow">多媒體系統・MS-115・Week 16</span>
+    <h1>能從頭播到尾，壞掉時也<span class="acc">說得出哪裡壞、怎麼修</span>，作品才算是一個系統</h1>
+    <p class="lede">W15 做出了一支會動的短影音。這一週把 W15 的四支腳本串成一條管線：合成前先做前置檢查，外部服務掛掉時自動重試並改用備援，任何一步失敗都停在合理的位置、留下紀錄、不碰原始素材。頁面上的執行結果都是用 repo 裡 <code>course-115-v2/labs/w16/</code> 的程式對 13 個情境實際跑出來的，秒數與訊息都是實測。</p>
+    <div class="views">
+      <div><b>整合</b><span>前置檢查 → 旁白 → 字幕 → 粗剪 → 混音編碼 → 驗收，一條指令跑完</span></div>
+      <div><b>測試</b><span>正常、邊界、錯誤三類情境，用 pytest 自動重跑</span></div>
+      <div><b class="acc">錯誤處理</b><span>提早失敗、訊息清楚、停在合理位置、保護原始素材</span></div>
+    </div>
+  </div>
+
+  <div class="part"><b>系統</b><span>作品是否已經成為一個系統？先畫出來，再故意弄壞它</span></div>
+
+  <section class="bench" id="arch">
+    <div class="bench-head"><span class="eyebrow">實驗 1・最小架構圖</span><h2>一張架構圖要畫出素材從哪裡來、經過哪些處理、失敗時走哪條路</h2>
+      <p class="q">點任一個方塊，看它對應管線的哪一步、哪支程式、會被哪些檢查擋下。虛線是失敗時的替代路徑。小報告時，這張圖就是你的「系統架構與素材流向」那 60 秒。</p></div>
+    <div class="cols">
+      <div class="stage" id="archInfo"></div>
+      <div class="stage"><div id="archSvg"></div><p class="cap">實線：正常路徑；橘色虛線：降級或備援；紅色：在這裡停下。</p></div>
+    </div>
+  </section>
+
+  <section class="bench" id="sim">
+    <div class="bench-head"><span class="eyebrow">實驗 2・故障注入</span><h2>先預測會停在哪一步，再看管線實際怎麼反應</h2>
+      <p class="q">每個情境都是用 <code>w16_faults.py</code> 從示範專題複製出來、再故意弄壞的版本，結果是真的跑 <code>w16_pipeline.py --preview</code> 得到的。切換「關掉前置檢查」（等於加上 <code>--force</code>），比較同一個錯誤在不同位置被發現時，訊息差多少。</p></div>
+    <div class="ctrl">
+      <div><span class="muted" style="font-size:.85rem">正常</span><div class="seg" id="simN"></div></div>
+      <div><span class="muted" style="font-size:.85rem">邊界</span><div class="seg" id="simB"></div></div>
+      <div><span class="muted" style="font-size:.85rem">錯誤</span><div class="seg" id="simE"></div></div>
+      <label class="chk"><input type="checkbox" id="simForce"> 關掉前置檢查（等於加上 --force）</label>
+    </div>
+    <div class="stage" style="margin-top:14px">
+      <p id="simDoc" class="mono" style="font-size:.9rem"></p>
+      <div><b>你的預測：</b><span class="muted">管線最後會怎樣？</span><div class="seg" id="simGuess" style="margin-top:6px"></div></div>
+      <div class="flow stages" id="simStages"></div>
+      <div class="row"><button class="primary" id="simRun" type="button">▶ 執行</button><span id="simVerdict" class="muted"></span></div>
+      <div class="stats" id="simStats"></div>
+      <div id="simOut"></div>
+    </div>
+  </section>
+
+  <div class="part"><b>測試</b><span>把「我試過了，可以」換成任何人都能重跑的證據</span></div>
+
+  <section class="bench" id="tests">
+    <div class="bench-head"><span class="eyebrow">實驗 3・三類測試</span><h2>每個情境先分類，再說出系統應該有什麼行為</h2>
+      <p class="q">正常：所有素材存在，完成預期輸出。邊界：還能完成，但要警告或自動處理。錯誤：要停下、訊息清楚、不留半成品。替每張卡選類別與預期行為，按「對答案」；每張卡都附上 <code>tests/</code> 裡對應的 pytest 測試。</p></div>
+    <div class="qz" id="tcGrid"></div>
+    <div class="row" style="margin-top:14px"><button class="primary" id="tcCheck" type="button">對答案</button><button class="ghost" id="tcReset" type="button">重來</button><span id="tcScore" class="mono"></span></div>
+    <details style="margin-top:16px"><summary>在自己的電腦上重跑全部測試</summary>
+      <pre class="code" style="margin-top:8px">cd course-115-v2/labs/w16
+python -m pytest -q            # 21 個測試，只做前置檢查，約 4 秒
+python -m pytest -q --render   # 再加 4 個真的合成影片的測試，約 1 分鐘</pre></details>
+  </section>
+
+  <section class="bench" id="msgs">
+    <div class="bench-head"><span class="eyebrow">實驗 4・錯誤訊息健檢</span><h2>好的錯誤訊息回答三件事：什麼壞了、在哪裡、怎麼修</h2>
+      <p class="q">下面是同一個專題在不同位置被抓到的真實錯誤訊息。替每一則勾選它做到了哪幾件事，再看改寫後的版本。錯誤處理不一定要做圖形介面：能顯示清楚訊息、停在合理位置、保留原始素材，就是有價值的系統行為。</p></div>
+    <div class="zgrid" id="msgGrid"></div>
+  </section>
+
+  <section class="bench" id="retry">
+    <div class="bench-head"><span class="eyebrow">實驗 5・重試與備援</span><h2>外部服務一定會偶爾失敗：重試處理暫時性錯誤，備援處理長時間停擺</h2>
+      <p class="q">雲端 TTS、生成服務、雲端硬碟都可能回應逾時或 503。調整服務可用率、重試次數與退避時間，模擬 1,000 次執行；再打開「本機備援」，看作品還交不交得出來。管線用的是指數退避：0.2、0.4、0.8 秒。</p></div>
+    <div class="cols">
+      <div class="ctrl">
+        <label><span class="lab"><span>每次呼叫成功的機率</span><b class="mono" id="rpV"></b></span><input type="range" id="rp" min="0.05" max="0.99" step="0.01" value="0.7"></label>
+        <label><span class="lab"><span>最多嘗試幾次</span><b class="mono" id="rnV"></b></span><input type="range" id="rn" min="1" max="6" step="1" value="3"></label>
+        <label><span class="lab"><span>第一次退避（秒）</span><b class="mono" id="rdV"></b></span><input type="range" id="rd" min="0" max="2" step="0.1" value="0.2"></label>
+        <label class="chk"><input type="checkbox" id="rfb" checked> 有本機備援旁白</label>
+        <label class="chk"><input type="checkbox" id="routage"> 服務整段停擺（成功機率＝0）</label>
+        <button class="primary" id="rRun" type="button">再模擬 1,000 次</button>
+      </div>
+      <div class="stage">
+        <div class="stats" id="rStats"></div>
+        <div id="rStrip"></div>
+        <p class="try" id="rTry"></p>
+      </div>
+    </div>
+  </section>
+
+  <div class="part"><b>報告</b><span>五分鐘說清楚：作品、系統、比較、授權、剩餘風險</span></div>
+
+  <section class="bench" id="risk">
+    <div class="bench-head"><span class="eyebrow">實驗 6・風險清單</span><h2>剩餘風險要寫出機率、影響、負責人、期限與替代路徑</h2>
+      <p class="q">從常見風險加進來，或自己新增；分數＝機率 × 影響，自動由高到低排序。完成後複製成 Markdown，貼進 HackMD 或繳交文件。內容只存在這個瀏覽器。</p></div>
+    <div class="row" id="riskPresets"></div>
+    <div class="tablewrap" style="margin-top:12px"><table class="tb wraptb" id="riskTb"></table></div>
+    <div class="row" style="margin-top:12px"><button class="ghost" id="riskAdd" type="button">＋ 新增一列</button><button class="ghost" id="riskCopy" type="button">複製 Markdown</button><button class="ghost" id="riskClear" type="button">清空</button></div>
+  </section>
+
+  <section class="bench" id="talk">
+    <div class="bench-head"><span class="eyebrow">實驗 7・五分鐘小報告</span><h2>六段、共五分鐘：先排練一次，超時的那段就是要刪的地方</h2>
+      <p class="q">按開始後自動依序計時；每段結束會跳到下一段。報告時把這頁投影出來，也可以當台上的提詞器。</p></div>
+    <div class="cols">
+      <div class="ctrl" id="talkList"></div>
+      <div class="stage">
+        <div class="stats"><div class="stat"><div class="v" id="talkNow">0:30</div><div class="k" id="talkSeg">按「開始」</div></div><div class="stat"><div class="v" id="talkTotal">5:00</div><div class="k">全部剩餘</div></div></div>
+        <div class="bars"><div class="bar" style="height:18px"><i id="talkBar" style="width:0"></i></div></div>
+        <p class="try" id="talkHint"></p>
+        <div class="row"><button class="primary" id="talkGo" type="button">▶ 開始</button><button class="ghost" id="talkNext" type="button">下一段 ⏭</button><button class="ghost" id="talkReset" type="button">重設</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bench" id="check">
+    <div class="bench-head"><span class="eyebrow">本週繳交</span><h2>交出去之前，逐項打勾</h2>
+      <p class="q">回饋的優先順序：先修「不能播放、看不懂、聽不清楚」，再修來源、同意、生成揭露與可重現性，最後才增加轉場、動畫與裝飾。</p></div>
+    <div class="zgrid">
+      <div class="zcard"><h3>繳交項目</h3><div class="chks2" id="chkSubmit"></div></div>
+      <div class="zcard"><h3>系統行為</h3><div class="chks2" id="chkSys"></div></div>
+    </div>
+    <p class="mono" id="chkScore" style="margin-top:12px"></p>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  <div class="links">
+    <a href="https://github.com/willismax/MediaSystem-Python-Course/tree/main/course-115-v2/labs/w16">管線程式 labs/w16/</a>
+    <a href="https://colab.research.google.com/github/willismax/MediaSystem-Python-Course/blob/main/course-115-v2/colab/W16_系統整合測試與錯誤處理.ipynb">Colab 筆記本</a>
+    <a href="https://github.com/willismax/MediaSystem-Python-Course/blob/main/course-115-v2/weeks/W16_進度小報告與系統測試.md">W16 週講義</a>
+    <a href="../w15/">← W15 FFmpeg 與短影音合成</a>
+    <a href="../../">課程首頁</a>
+  </div>
+  <p style="margin-top:12px">示範素材沿用 W15：照片來自 scikit-image 內建範例（公有領域／CC0），介面截圖與背景音樂來自虛構的示範專題，旁白是 espeak-ng 的機器朗讀佔位聲音。</p>
+</div></footer>
+
+<script>
+(()=>{
+const DATA={"normal": {"doc": "原封不動：所有素材存在、格式正確。", "kind": "normal", "checked": {"code": 0, "seconds": 13.79, "stages": [{"stage": "0 前置檢查", "status": "warn", "seconds": 0.1, "notes": ["0 個錯誤、1 個警告"]}, {"stage": "1 旁白", "status": "ok", "seconds": 0.0, "notes": ["cloud-tts 可用（課堂版：沿用本機音檔）"]}, {"stage": "2 字幕檔", "status": "ok", "seconds": 0.0, "notes": ["5 段 → narration.srt"]}, {"stage": "3 粗剪合成", "status": "ok", "seconds": 12.3, "notes": ["rough_preview.mp4"]}, {"stage": "4 混音、字幕、編碼", "status": "ok", "seconds": 1.32, "notes": ["final_preview.mp4"]}, {"stage": "5 驗收", "status": "ok", "seconds": 0.07, "notes": ["預覽模式：不檢查尺寸與總長", "9/11 項符合規格"]}], "issues": [{"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S1", "msg": "PHOTO001_rocket_v1.jpg 是 640×427，會用 fit=blur 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S2", "msg": "PHOTO002_coffee_v1.jpg 是 600×400，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "warning", "code": "LOW_RES", "where": "src/timeline.csv:S4", "msg": "PHOTO003_cat_v1.jpg 只有 451×300，放大到 720 寬會糊", "fix": "換更大的原圖，或改用 fit=contain／blur 讓它不必放大那麼多"}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S4", "msg": "PHOTO003_cat_v1.jpg 是 451×300，會用 fit=cover 放進 9:16 畫布", "fix": ""}], "output": true}}, "boundary_panorama": {"doc": "一張 4:1 的超寬全景圖，fit=cover 會裁掉大半。", "kind": "boundary", "checked": {"code": 0, "seconds": 12.84, "stages": [{"stage": "0 前置檢查", "status": "warn", "seconds": 0.09, "notes": ["0 個錯誤、2 個警告"]}, {"stage": "1 旁白", "status": "ok", "seconds": 0.0, "notes": ["cloud-tts 可用（課堂版：沿用本機音檔）"]}, {"stage": "2 字幕檔", "status": "ok", "seconds": 0.0, "notes": ["5 段 → narration.srt"]}, {"stage": "3 粗剪合成", "status": "ok", "seconds": 11.35, "notes": ["rough_preview.mp4"]}, {"stage": "4 混音、字幕、編碼", "status": "ok", "seconds": 1.34, "notes": ["final_preview.mp4"]}, {"stage": "5 驗收", "status": "ok", "seconds": 0.05, "notes": ["預覽模式：不檢查尺寸與總長", "9/11 項符合規格"]}], "issues": [{"level": "warning", "code": "EXTREME_CROP", "where": "src/timeline.csv:S1", "msg": "PANO001_launch-site_v1.jpg 是超寬圖（4.00:1），cover 會裁掉 86% 的寬度", "fix": "改用 contain 或 blur，或先手動裁出主體"}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S2", "msg": "PHOTO002_coffee_v1.jpg 是 600×400，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S4", "msg": "PHOTO003_cat_v1.jpg 是 451×300，會用 fit=cover 放進 9:16 畫布", "fix": ""}], "output": true}}, "boundary_voice_near_end": {"doc": "最後一句旁白一路講到片尾前 0.1 秒。", "kind": "boundary", "checked": {"code": 0, "seconds": 14.04, "stages": [{"stage": "0 前置檢查", "status": "warn", "seconds": 0.11, "notes": ["0 個錯誤、2 個警告"]}, {"stage": "1 旁白", "status": "ok", "seconds": 0.0, "notes": ["cloud-tts 可用（課堂版：沿用本機音檔）"]}, {"stage": "2 字幕檔", "status": "ok", "seconds": 0.0, "notes": ["5 段 → narration.srt"]}, {"stage": "3 粗剪合成", "status": "ok", "seconds": 12.42, "notes": ["rough_preview.mp4"]}, {"stage": "4 混音、字幕、編碼", "status": "ok", "seconds": 1.45, "notes": ["final_preview.mp4"]}, {"stage": "5 驗收", "status": "ok", "seconds": 0.05, "notes": ["預覽模式：不檢查尺寸與總長", "9/11 項符合規格"]}], "issues": [{"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S1", "msg": "PHOTO001_rocket_v1.jpg 是 640×427，會用 fit=blur 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S2", "msg": "PHOTO002_coffee_v1.jpg 是 600×400，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S4", "msg": "PHOTO003_cat_v1.jpg 是 451×300，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "warning", "code": "VOICE_NEAR_END", "where": "src/narration_segments.json", "msg": "最後一句在 26.90 秒結束，離片尾只剩 0.10 秒", "fix": "最後一鏡多留 0.5 秒，避免播放器提早結束或淡出切到字"}], "output": true}}, "boundary_long_subtitle": {"doc": "一段字幕 40 個字：會被斷成三行，擠出安全區。", "kind": "boundary", "checked": {"code": 0, "seconds": 12.98, "stages": [{"stage": "0 前置檢查", "status": "warn", "seconds": 0.12, "notes": ["0 個錯誤、3 個警告"]}, {"stage": "1 旁白", "status": "ok", "seconds": 0.0, "notes": ["cloud-tts 可用（課堂版：沿用本機音檔）"]}, {"stage": "2 字幕檔", "status": "ok", "seconds": 0.0, "notes": ["5 段 → narration.srt"]}, {"stage": "3 粗剪合成", "status": "ok", "seconds": 11.57, "notes": ["rough_preview.mp4"]}, {"stage": "4 混音、字幕、編碼", "status": "ok", "seconds": 1.24, "notes": ["final_preview.mp4"]}, {"stage": "5 驗收", "status": "ok", "seconds": 0.05, "notes": ["預覽模式：不檢查尺寸與總長", "9/11 項符合規格"]}], "issues": [{"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S1", "msg": "PHOTO001_rocket_v1.jpg 是 640×427，會用 fit=blur 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S2", "msg": "PHOTO002_coffee_v1.jpg 是 600×400，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S4", "msg": "PHOTO003_cat_v1.jpg 是 451×300，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "warning", "code": "SUB_LINE_TOO_LONG", "where": "src/narration_segments.json", "msg": "第 3 段：一行 18 字，超過 16 字，請斷行", "fix": "逐句校對，太長就拆成兩段"}, {"level": "warning", "code": "SUB_TOO_MANY_LINES", "where": "src/narration_segments.json:第 3 段", "msg": "字幕超過兩行，會擠出下方安全區", "fix": "每段控制在兩行（每行 16 字）以內"}], "output": true}}, "boundary_missing_bgm": {"doc": "背景音樂檔不見了：還能交，但要降級並提醒。", "kind": "boundary", "checked": {"code": 0, "seconds": 12.48, "stages": [{"stage": "0 前置檢查", "status": "warn", "seconds": 0.1, "notes": ["0 個錯誤、2 個警告"]}, {"stage": "1 旁白", "status": "ok", "seconds": 0.0, "notes": ["cloud-tts 可用（課堂版：沿用本機音檔）"]}, {"stage": "2 字幕檔", "status": "ok", "seconds": 0.0, "notes": ["5 段 → narration.srt"]}, {"stage": "3 粗剪合成", "status": "ok", "seconds": 11.18, "notes": ["rough_preview.mp4"]}, {"stage": "4 混音、字幕、編碼", "status": "degraded", "seconds": 1.13, "notes": ["找不到背景音樂，降級成只有旁白", "final_preview.mp4"]}, {"stage": "5 驗收", "status": "ok", "seconds": 0.06, "notes": ["預覽模式：不檢查尺寸與總長", "9/11 項符合規格"]}], "issues": [{"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S1", "msg": "PHOTO001_rocket_v1.jpg 是 640×427，會用 fit=blur 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S2", "msg": "PHOTO002_coffee_v1.jpg 是 600×400，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S4", "msg": "PHOTO003_cat_v1.jpg 是 451×300，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "warning", "code": "MISSING_BGM", "where": "project.bgm", "msg": "找不到背景音樂 src/audio/BGM001_calm-loop_v1.m4a，會改成沒有背景音樂繼續合成", "fix": "這是「降級」：作品還能交，但記得補上"}], "output": true}}, "error_missing_image": {"doc": "時間軸寫 v2，但資料夾裡只有 v1（W15 弄壞實驗的經典錯誤）。", "kind": "error", "checked": {"code": 1, "seconds": 0.1, "stages": [{"stage": "0 前置檢查", "status": "fail", "seconds": 0.1, "notes": ["1 個錯誤、1 個警告"], "error": "前置檢查有 1 個錯誤，還沒開始合成就停下", "fix": "照上面每一條的 → 修正，再重跑"}, {"stage": "1 旁白", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "2 字幕檔", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "3 粗剪合成", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "4 混音、字幕、編碼", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "5 驗收", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}], "issues": [{"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S1", "msg": "PHOTO001_rocket_v1.jpg 是 640×427，會用 fit=blur 放進 9:16 畫布", "fix": ""}, {"level": "error", "code": "MISSING_ASSET", "where": "src/timeline.csv:S2", "msg": "找不到素材 image/PHOTO002_coffee_v2.jpg", "fix": "檔名大小寫、版本號（_v1／_v2）是否一致？素材是否已放進專案資料夾？"}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S4", "msg": "PHOTO003_cat_v1.jpg 是 451×300，會用 fit=cover 放進 9:16 畫布", "fix": ""}], "output": false}, "force": {"code": 1, "seconds": 0.24, "stages": [{"stage": "0 前置檢查", "status": "warn", "seconds": 0.1, "notes": ["1 個錯誤、1 個警告", "--force：忽略錯誤繼續（後面很可能在更花時間的地方才失敗）"]}, {"stage": "1 旁白", "status": "ok", "seconds": 0.0, "notes": ["cloud-tts 可用（課堂版：沿用本機音檔）"]}, {"stage": "2 字幕檔", "status": "ok", "seconds": 0.0, "notes": ["5 段 → narration.srt"]}, {"stage": "3 粗剪合成", "status": "fail", "seconds": 0.14, "notes": [], "error": "粗剪合成失敗：\n時間軸有問題，先修再合成：\n  - S2：找不到素材 src/image/PHOTO002_coffee_v2.jpg", "fix": "單獨執行看完整訊息：python w15_rough_cut.py src/timeline.csv -o out/rough_preview.mp4 --voice src/audio/VO001_narration_v1.m4a --preview"}, {"stage": "4 混音、字幕、編碼", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "5 驗收", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}], "issues": [{"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S1", "msg": "PHOTO001_rocket_v1.jpg 是 640×427，會用 fit=blur 放進 9:16 畫布", "fix": ""}, {"level": "error", "code": "MISSING_ASSET", "where": "src/timeline.csv:S2", "msg": "找不到素材 image/PHOTO002_coffee_v2.jpg", "fix": "檔名大小寫、版本號（_v1／_v2）是否一致？素材是否已放進專案資料夾？"}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S4", "msg": "PHOTO003_cat_v1.jpg 是 451×300，會用 fit=cover 放進 9:16 畫布", "fix": ""}], "output": false}}, "error_unsupported_format": {"doc": "手機直接傳過來的 HEIC。", "kind": "error", "checked": {"code": 1, "seconds": 0.09, "stages": [{"stage": "0 前置檢查", "status": "fail", "seconds": 0.09, "notes": ["1 個錯誤、0 個警告"], "error": "前置檢查有 1 個錯誤，還沒開始合成就停下", "fix": "照上面每一條的 → 修正，再重跑"}, {"stage": "1 旁白", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "2 字幕檔", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "3 粗剪合成", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "4 混音、字幕、編碼", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "5 驗收", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}], "issues": [{"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S1", "msg": "PHOTO001_rocket_v1.jpg 是 640×427，會用 fit=blur 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S2", "msg": "PHOTO002_coffee_v1.jpg 是 600×400，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "error", "code": "UNSUPPORTED_FORMAT", "where": "src/timeline.csv:S4", "msg": "PHOTO004_classroom_v1.heic 是 .heic，管線只吃 JPG／PNG", "fix": "用相片軟體或 `ffmpeg -i in.heic out.jpg` 轉成 JPG"}], "output": false}, "force": {"code": 1, "seconds": 0.87, "stages": [{"stage": "0 前置檢查", "status": "warn", "seconds": 0.1, "notes": ["1 個錯誤、0 個警告", "--force：忽略錯誤繼續（後面很可能在更花時間的地方才失敗）"]}, {"stage": "1 旁白", "status": "ok", "seconds": 0.0, "notes": ["cloud-tts 可用（課堂版：沿用本機音檔）"]}, {"stage": "2 字幕檔", "status": "ok", "seconds": 0.0, "notes": ["5 段 → narration.srt"]}, {"stage": "3 粗剪合成", "status": "fail", "seconds": 0.78, "notes": [], "error": "粗剪合成失敗：\n  File \"…/labs/w15/w15_rough_cut.py\", line 72, in fit_image\n    img = ImageOps.exif_transpose(Image.open(path)).convert(\"RGB\")   # 手機照片要先轉正\n                                  ~~~~~~~~~~^^^^^^\n  File \"…/site-packages/PIL/Image.py\", line 3580, in open\n    raise UnidentifiedImageError(msg)\nPIL.UnidentifiedImageError: cannot identify image file 'src/image/PHOTO004_classroom_v1.heic'", "fix": "單獨執行看完整訊息：python w15_rough_cut.py src/timeline.csv -o out/rough_preview.mp4 --voice src/audio/VO001_narration_v1.m4a --preview"}, {"stage": "4 混音、字幕、編碼", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "5 驗收", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}], "issues": [{"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S1", "msg": "PHOTO001_rocket_v1.jpg 是 640×427，會用 fit=blur 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S2", "msg": "PHOTO002_coffee_v1.jpg 是 600×400，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "error", "code": "UNSUPPORTED_FORMAT", "where": "src/timeline.csv:S4", "msg": "PHOTO004_classroom_v1.heic 是 .heic，管線只吃 JPG／PNG", "fix": "用相片軟體或 `ffmpeg -i in.heic out.jpg` 轉成 JPG"}], "output": false}}, "error_renamed_file": {"doc": "把文字檔改名成 .jpg：副檔名對，內容錯。", "kind": "error", "checked": {"code": 1, "seconds": 0.1, "stages": [{"stage": "0 前置檢查", "status": "fail", "seconds": 0.1, "notes": ["1 個錯誤、0 個警告"], "error": "前置檢查有 1 個錯誤，還沒開始合成就停下", "fix": "照上面每一條的 → 修正，再重跑"}, {"stage": "1 旁白", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "2 字幕檔", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "3 粗剪合成", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "4 混音、字幕、編碼", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "5 驗收", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}], "issues": [{"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S1", "msg": "PHOTO001_rocket_v1.jpg 是 640×427，會用 fit=blur 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S2", "msg": "PHOTO002_coffee_v1.jpg 是 600×400，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "error", "code": "BROKEN_IMAGE", "where": "src/timeline.csv:S4", "msg": "PHOTO003_cat_v1.jpg 打不開（UnidentifiedImageError），可能是下載不完整或副檔名被改過", "fix": "重新匯出這張圖，或換成素材庫裡的上一個版本"}], "output": false}, "force": {"code": 1, "seconds": 0.58, "stages": [{"stage": "0 前置檢查", "status": "warn", "seconds": 0.1, "notes": ["1 個錯誤、0 個警告", "--force：忽略錯誤繼續（後面很可能在更花時間的地方才失敗）"]}, {"stage": "1 旁白", "status": "ok", "seconds": 0.0, "notes": ["cloud-tts 可用（課堂版：沿用本機音檔）"]}, {"stage": "2 字幕檔", "status": "ok", "seconds": 0.0, "notes": ["5 段 → narration.srt"]}, {"stage": "3 粗剪合成", "status": "fail", "seconds": 0.47, "notes": [], "error": "粗剪合成失敗：\n  File \"…/labs/w15/w15_rough_cut.py\", line 72, in fit_image\n    img = ImageOps.exif_transpose(Image.open(path)).convert(\"RGB\")   # 手機照片要先轉正\n                                  ~~~~~~~~~~^^^^^^\n  File \"…/site-packages/PIL/Image.py\", line 3580, in open\n    raise UnidentifiedImageError(msg)\nPIL.UnidentifiedImageError: cannot identify image file 'src/image/PHOTO003_cat_v1.jpg'", "fix": "單獨執行看完整訊息：python w15_rough_cut.py src/timeline.csv -o out/rough_preview.mp4 --voice src/audio/VO001_narration_v1.m4a --preview"}, {"stage": "4 混音、字幕、編碼", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "5 驗收", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}], "issues": [{"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S1", "msg": "PHOTO001_rocket_v1.jpg 是 640×427，會用 fit=blur 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S2", "msg": "PHOTO002_coffee_v1.jpg 是 600×400，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "error", "code": "BROKEN_IMAGE", "where": "src/timeline.csv:S4", "msg": "PHOTO003_cat_v1.jpg 打不開（UnidentifiedImageError），可能是下載不完整或副檔名被改過", "fix": "重新匯出這張圖，或換成素材庫裡的上一個版本"}], "output": false}}, "error_windows_path": {"doc": "在 Windows 上手打的路徑：反斜線。", "kind": "error", "checked": {"code": 1, "seconds": 0.1, "stages": [{"stage": "0 前置檢查", "status": "fail", "seconds": 0.1, "notes": ["1 個錯誤、1 個警告"], "error": "前置檢查有 1 個錯誤，還沒開始合成就停下", "fix": "照上面每一條的 → 修正，再重跑"}, {"stage": "1 旁白", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "2 字幕檔", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "3 粗剪合成", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "4 混音、字幕、編碼", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "5 驗收", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}], "issues": [{"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S1", "msg": "PHOTO001_rocket_v1.jpg 是 640×427，會用 fit=blur 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S2", "msg": "PHOTO002_coffee_v1.jpg 是 600×400，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "error", "code": "BAD_PATH", "where": "src/timeline.csv:S3", "msg": "路徑「image\\IMG001_map-screen_v1.png」用了反斜線 \\，在 macOS／Linux／Colab 讀不到", "fix": "改成正斜線 /，例如 image/PHOTO001_rocket_v1.jpg"}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S4", "msg": "PHOTO003_cat_v1.jpg 是 451×300，會用 fit=cover 放進 9:16 畫布", "fix": ""}], "output": false}, "force": {"code": 1, "seconds": 0.23, "stages": [{"stage": "0 前置檢查", "status": "warn", "seconds": 0.09, "notes": ["1 個錯誤、1 個警告", "--force：忽略錯誤繼續（後面很可能在更花時間的地方才失敗）"]}, {"stage": "1 旁白", "status": "ok", "seconds": 0.0, "notes": ["cloud-tts 可用（課堂版：沿用本機音檔）"]}, {"stage": "2 字幕檔", "status": "ok", "seconds": 0.0, "notes": ["5 段 → narration.srt"]}, {"stage": "3 粗剪合成", "status": "fail", "seconds": 0.14, "notes": [], "error": "粗剪合成失敗：\n時間軸有問題，先修再合成：\n  - S3：找不到素材 src/image\\IMG001_map-screen_v1.png", "fix": "單獨執行看完整訊息：python w15_rough_cut.py src/timeline.csv -o out/rough_preview.mp4 --voice src/audio/VO001_narration_v1.m4a --preview"}, {"stage": "4 混音、字幕、編碼", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "5 驗收", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}], "issues": [{"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S1", "msg": "PHOTO001_rocket_v1.jpg 是 640×427，會用 fit=blur 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S2", "msg": "PHOTO002_coffee_v1.jpg 是 600×400，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "error", "code": "BAD_PATH", "where": "src/timeline.csv:S3", "msg": "路徑「image\\IMG001_map-screen_v1.png」用了反斜線 \\，在 macOS／Linux／Colab 讀不到", "fix": "改成正斜線 /，例如 image/PHOTO001_rocket_v1.jpg"}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S4", "msg": "PHOTO003_cat_v1.jpg 是 451×300，會用 fit=cover 放進 9:16 畫布", "fix": ""}], "output": false}}, "error_voice_too_long": {"doc": "重錄的旁白比畫面長 3 秒。", "kind": "error", "checked": {"code": 1, "seconds": 0.1, "stages": [{"stage": "0 前置檢查", "status": "fail", "seconds": 0.1, "notes": ["1 個錯誤、1 個警告"], "error": "前置檢查有 1 個錯誤，還沒開始合成就停下", "fix": "照上面每一條的 → 修正，再重跑"}, {"stage": "1 旁白", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "2 字幕檔", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "3 粗剪合成", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "4 混音、字幕、編碼", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "5 驗收", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}], "issues": [{"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S1", "msg": "PHOTO001_rocket_v1.jpg 是 640×427，會用 fit=blur 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S2", "msg": "PHOTO002_coffee_v1.jpg 是 600×400，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S4", "msg": "PHOTO003_cat_v1.jpg 是 451×300，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "error", "code": "VOICE_TOO_LONG", "where": "project.voice.file", "msg": "旁白 30.01 秒比畫面 27.00 秒長 3.01 秒，結尾會被切掉", "fix": "延長最後一鏡到 30.0 秒，或剪短旁白"}], "output": false}, "force": {"code": 1, "seconds": 0.78, "stages": [{"stage": "0 前置檢查", "status": "warn", "seconds": 0.1, "notes": ["1 個錯誤、1 個警告", "--force：忽略錯誤繼續（後面很可能在更花時間的地方才失敗）"]}, {"stage": "1 旁白", "status": "ok", "seconds": 0.0, "notes": ["cloud-tts 可用（課堂版：沿用本機音檔）"]}, {"stage": "2 字幕檔", "status": "ok", "seconds": 0.0, "notes": ["5 段 → narration.srt"]}, {"stage": "3 粗剪合成", "status": "fail", "seconds": 0.68, "notes": [], "error": "粗剪合成失敗：\n旁白 30.01 秒比畫面 27.00 秒長：延長最後一鏡或剪短旁白", "fix": "單獨執行看完整訊息：python w15_rough_cut.py src/timeline.csv -o out/rough_preview.mp4 --voice src/audio/VO001_narration_v1.m4a --preview"}, {"stage": "4 混音、字幕、編碼", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "5 驗收", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}], "issues": [{"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S1", "msg": "PHOTO001_rocket_v1.jpg 是 640×427，會用 fit=blur 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S2", "msg": "PHOTO002_coffee_v1.jpg 是 600×400，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S4", "msg": "PHOTO003_cat_v1.jpg 是 451×300，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "error", "code": "VOICE_TOO_LONG", "where": "project.voice.file", "msg": "旁白 30.01 秒比畫面 27.00 秒長 3.01 秒，結尾會被切掉", "fix": "延長最後一鏡到 30.0 秒，或剪短旁白"}], "output": false}}, "error_timeline_overlap": {"doc": "S3 提早開始，和 S2 重疊 0.5 秒。", "kind": "error", "checked": {"code": 1, "seconds": 0.1, "stages": [{"stage": "0 前置檢查", "status": "fail", "seconds": 0.1, "notes": ["1 個錯誤、1 個警告"], "error": "前置檢查有 1 個錯誤，還沒開始合成就停下", "fix": "照上面每一條的 → 修正，再重跑"}, {"stage": "1 旁白", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "2 字幕檔", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "3 粗剪合成", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "4 混音、字幕、編碼", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "5 驗收", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}], "issues": [{"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S1", "msg": "PHOTO001_rocket_v1.jpg 是 640×427，會用 fit=blur 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S2", "msg": "PHOTO002_coffee_v1.jpg 是 600×400，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "error", "code": "TIMELINE_OVERLAP", "where": "src/timeline.csv:S3", "msg": "和上一鏡之間有 0.50 秒重疊", "fix": "把 start 改成上一鏡的 end（9.5）"}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S4", "msg": "PHOTO003_cat_v1.jpg 是 451×300，會用 fit=cover 放進 9:16 畫布", "fix": ""}], "output": false}, "force": {"code": 1, "seconds": 0.24, "stages": [{"stage": "0 前置檢查", "status": "warn", "seconds": 0.09, "notes": ["1 個錯誤、1 個警告", "--force：忽略錯誤繼續（後面很可能在更花時間的地方才失敗）"]}, {"stage": "1 旁白", "status": "ok", "seconds": 0.0, "notes": ["cloud-tts 可用（課堂版：沿用本機音檔）"]}, {"stage": "2 字幕檔", "status": "ok", "seconds": 0.0, "notes": ["5 段 → narration.srt"]}, {"stage": "3 粗剪合成", "status": "fail", "seconds": 0.15, "notes": [], "error": "粗剪合成失敗：\n時間軸有問題，先修再合成：\n  - S3：和上一鏡之間有 0.50 秒重疊（上一鏡結束在 9.5）", "fix": "單獨執行看完整訊息：python w15_rough_cut.py src/timeline.csv -o out/rough_preview.mp4 --voice src/audio/VO001_narration_v1.m4a --preview"}, {"stage": "4 混音、字幕、編碼", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "5 驗收", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}], "issues": [{"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S1", "msg": "PHOTO001_rocket_v1.jpg 是 640×427，會用 fit=blur 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S2", "msg": "PHOTO002_coffee_v1.jpg 是 600×400，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "error", "code": "TIMELINE_OVERLAP", "where": "src/timeline.csv:S3", "msg": "和上一鏡之間有 0.50 秒重疊", "fix": "把 start 改成上一鏡的 end（9.5）"}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S4", "msg": "PHOTO003_cat_v1.jpg 是 451×300，會用 fit=cover 放進 9:16 畫布", "fix": ""}], "output": false}}, "error_service_down": {"doc": "旁白只靠雲端服務，沒有本機備援；搭配 --outage tts。", "kind": "error", "checked": {"code": 1, "seconds": 0.67, "stages": [{"stage": "0 前置檢查", "status": "warn", "seconds": 0.07, "notes": ["0 個錯誤、2 個警告"]}, {"stage": "1 旁白", "status": "fail", "seconds": 0.6, "notes": ["第 1 次失敗：cloud-tts 回應 503 Service Unavailable", "第 2 次失敗：cloud-tts 回應 503 Service Unavailable", "第 3 次失敗：cloud-tts 回應 503 Service Unavailable"], "error": "旁白服務不可用（cloud-tts 回應 503 Service Unavailable），而且沒有本機備援", "fix": "準備本機備援：在 project.json 的 voice.file 放一份已下載的旁白，fallback 設成 \"file\""}, {"stage": "2 字幕檔", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "3 粗剪合成", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "4 混音、字幕、編碼", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "5 驗收", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}], "issues": [{"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S1", "msg": "PHOTO001_rocket_v1.jpg 是 640×427，會用 fit=blur 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S2", "msg": "PHOTO002_coffee_v1.jpg 是 600×400，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S4", "msg": "PHOTO003_cat_v1.jpg 是 451×300，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "warning", "code": "NO_FALLBACK", "where": "project.voice", "msg": "旁白只靠 cloud-tts 服務產生，服務掛掉就整個停擺", "fix": "先下載一份音檔放進專案，填在 voice.file 當備援"}], "output": false}, "force": {"code": 1, "seconds": 0.65, "stages": [{"stage": "0 前置檢查", "status": "warn", "seconds": 0.05, "notes": ["0 個錯誤、2 個警告"]}, {"stage": "1 旁白", "status": "fail", "seconds": 0.6, "notes": ["第 1 次失敗：cloud-tts 回應 503 Service Unavailable", "第 2 次失敗：cloud-tts 回應 503 Service Unavailable", "第 3 次失敗：cloud-tts 回應 503 Service Unavailable"], "error": "旁白服務不可用（cloud-tts 回應 503 Service Unavailable），而且沒有本機備援", "fix": "準備本機備援：在 project.json 的 voice.file 放一份已下載的旁白，fallback 設成 \"file\""}, {"stage": "2 字幕檔", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "3 粗剪合成", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "4 混音、字幕、編碼", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "5 驗收", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}], "issues": [{"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S1", "msg": "PHOTO001_rocket_v1.jpg 是 640×427，會用 fit=blur 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S2", "msg": "PHOTO002_coffee_v1.jpg 是 600×400，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S4", "msg": "PHOTO003_cat_v1.jpg 是 451×300，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "warning", "code": "NO_FALLBACK", "where": "project.voice", "msg": "旁白只靠 cloud-tts 服務產生，服務掛掉就整個停擺", "fix": "先下載一份音檔放進專案，填在 voice.file 當備援"}], "output": false}}, "error_output_into_source": {"doc": "輸出資料夾設成素材資料夾。", "kind": "error", "checked": {"code": 1, "seconds": 0.1, "stages": [{"stage": "0 前置檢查", "status": "fail", "seconds": 0.1, "notes": ["2 個錯誤、1 個警告"], "error": "前置檢查有 2 個錯誤，還沒開始合成就停下", "fix": "照上面每一條的 → 修正，再重跑"}, {"stage": "1 旁白", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "2 字幕檔", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "3 粗剪合成", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "4 混音、字幕、編碼", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}, {"stage": "5 驗收", "status": "skipped", "seconds": 0, "notes": ["前一步失敗，沒有執行"]}], "issues": [{"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S1", "msg": "PHOTO001_rocket_v1.jpg 是 640×427，會用 fit=blur 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S2", "msg": "PHOTO002_coffee_v1.jpg 是 600×400，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S4", "msg": "PHOTO003_cat_v1.jpg 是 451×300，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "error", "code": "OUTPUT_OVERWRITES_SOURCE", "where": "project.output", "msg": "輸出資料夾和原始素材是同一個，重跑可能覆蓋原檔", "fix": "輸出到 output/，原始素材資料夾只讀不寫"}, {"level": "error", "code": "OUTPUT_OVERWRITES_SOURCE", "where": "project.output", "msg": "輸出資料夾和原始素材是同一個，重跑可能覆蓋原檔", "fix": "輸出到 output/，原始素材資料夾只讀不寫"}], "output": false}, "force": {"code": 0, "seconds": 11.94, "stages": [{"stage": "0 前置檢查", "status": "warn", "seconds": 0.09, "notes": ["2 個錯誤、1 個警告", "--force：忽略錯誤繼續（後面很可能在更花時間的地方才失敗）"]}, {"stage": "1 旁白", "status": "ok", "seconds": 0.0, "notes": ["cloud-tts 可用（課堂版：沿用本機音檔）"]}, {"stage": "2 字幕檔", "status": "ok", "seconds": 0.0, "notes": ["5 段 → narration.srt"]}, {"stage": "3 粗剪合成", "status": "ok", "seconds": 10.59, "notes": ["rough_preview.mp4"]}, {"stage": "4 混音、字幕、編碼", "status": "ok", "seconds": 1.2, "notes": ["final_preview.mp4"]}, {"stage": "5 驗收", "status": "ok", "seconds": 0.05, "notes": ["預覽模式：不檢查尺寸與總長", "9/11 項符合規格"]}], "issues": [{"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S1", "msg": "PHOTO001_rocket_v1.jpg 是 640×427，會用 fit=blur 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S2", "msg": "PHOTO002_coffee_v1.jpg 是 600×400，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "info", "code": "ASPECT_FIT", "where": "src/timeline.csv:S4", "msg": "PHOTO003_cat_v1.jpg 是 451×300，會用 fit=cover 放進 9:16 畫布", "fix": ""}, {"level": "error", "code": "OUTPUT_OVERWRITES_SOURCE", "where": "project.output", "msg": "輸出資料夾和原始素材是同一個，重跑可能覆蓋原檔", "fix": "輸出到 output/，原始素材資料夾只讀不寫"}, {"level": "error", "code": "OUTPUT_OVERWRITES_SOURCE", "where": "project.output", "msg": "輸出資料夾和原始素材是同一個，重跑可能覆蓋原檔", "fix": "輸出到 output/，原始素材資料夾只讀不寫"}], "output": true}}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function seg(id,opts,val,cb,fmt=v=>v){const el=$(id);el.innerHTML=opts.map(o=>`<button type="button" data-v="${esc(o)}">${esc(fmt(o))}</button>`).join('');const set=v=>{el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v==String(v)));cb(v)};el.addEventListener('click',e=>{const b=e.target.closest('button');if(b)set(b.dataset.v)});if(val!==null)set(val);return set}
+function copyText(t,btn){const done=()=>{const o=btn.textContent;btn.textContent='已複製';setTimeout(()=>btn.textContent=o,1200)};
+ const fb=()=>{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){}ta.remove()};
+ try{navigator.clipboard.writeText(t).then(done,fb)}catch(e){fb()}}
+function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem('w16-'+k)||'null');localStorage.setItem('w16-'+k,JSON.stringify(v))}catch(e){return null}}
+const LABEL={normal:'示範專題（原封不動）',boundary_panorama:'超寬全景圖',boundary_voice_near_end:'旁白講到片尾',boundary_long_subtitle:'40 字長字幕',boundary_missing_bgm:'背景音樂不見了',
+ error_missing_image:'時間軸寫 v2、資料夾只有 v1',error_unsupported_format:'手機傳來的 HEIC',error_renamed_file:'文字檔改名成 .jpg',error_windows_path:'Windows 反斜線路徑',
+ error_voice_too_long:'重錄旁白長了 3 秒',error_timeline_overlap:'兩鏡重疊 0.5 秒',error_service_down:'雲端 TTS 掛掉、沒有備援',error_output_into_source:'輸出到素材資料夾'};
+
+/* ---------- 1. 架構圖 ---------- */
+const NODES={
+ pre:{x:20,y:14,w:150,h:38,t:'0 前置檢查',k:'pre'},
+ img:{x:20,y:78,w:150,h:46,t:'圖片來源',s:'timeline.csv＋image/'},
+ vo:{x:20,y:142,w:150,h:46,t:'旁白來源',s:'cloud-tts'},
+ fb:{x:20,y:206,w:150,h:40,t:'本機旁白備援',s:'voice.file',alt:1},
+ txt:{x:20,y:262,w:150,h:46,t:'文字腳本',s:'narration_segments.json'},
+ bgm:{x:20,y:322,w:150,h:40,t:'背景音樂',s:'bgm'},
+ fit:{x:220,y:78,w:150,h:46,t:'尺寸／影像處理',s:'fit：cover／contain／blur'},
+ vol:{x:220,y:142,w:150,h:46,t:'旁白（重試＋備援）',s:'1 旁白'},
+ srt:{x:220,y:262,w:150,h:46,t:'字幕檔',s:'2 字幕檔 → SRT'},
+ tl:{x:420,y:142,w:140,h:46,t:'時間軸合成',s:'3 粗剪 MoviePy'},
+ enc:{x:420,y:262,w:140,h:46,t:'混音、字幕、編碼',s:'4 FFmpeg'},
+ qa:{x:610,y:200,w:130,h:46,t:'播放測試',s:'5 驗收 ffprobe'},
+ out:{x:610,y:290,w:130,h:46,t:'final.mp4',s:'＋ run_log.json'},
+};
+const EDGES=[['img','fit'],['vo','vol'],['fb','vol',1],['txt','srt'],['fit','tl'],['vol','tl'],['srt','enc'],['tl','enc'],['bgm','enc'],['enc','qa'],['qa','out']];
+const INFO={
+ pre:{h:'0 前置檢查（w16_preflight.py）',p:'合成前先讀 project.json、時間軸、旁白、字幕，一次列出所有問題，不花任何合成時間。',c:['MISSING_ASSET','UNSUPPORTED_FORMAT','BROKEN_IMAGE','BAD_PATH','TIMELINE_OVERLAP','VOICE_TOO_LONG','OUTPUT_OVERWRITES_SOURCE'],f:'有 error 就停；只有 warning 就繼續並記錄。'},
+ img:{h:'圖片來源',p:'時間軸每一鏡指向一張圖或一個純色畫面。路徑一律用相對路徑、正斜線、無空白。',c:['MISSING_ASSET','UNSUPPORTED_FORMAT','BROKEN_IMAGE','BAD_PATH','LOW_RES'],f:'錯誤會在前置檢查擋下。'},
+ vo:{h:'旁白來源：雲端服務',p:'TTS 或生成服務放在素材來源的位置，並標出失敗時的替代路徑。',c:['NO_FALLBACK'],f:'暫時性錯誤重試 3 次（0.2、0.4、0.8 秒），還是失敗就改用本機備援。'},
+ fb:{h:'本機旁白備援',p:'事先下載或錄好的一份旁白檔。這是讓作品在服務停擺時仍交得出來的關鍵。',c:['MISSING_VOICE','VOICE_TOO_LONG'],f:'使用備援時，旁白這一步標成「降級」（↓）。'},
+ txt:{h:'文字腳本',p:'Whisper 轉出來、逐句校對過的字幕段落。',c:['SUB_OVERLAP','SUB_AFTER_END','SUB_TOO_MANY_LINES','VOICE_NEAR_END'],f:'時間碼錯誤會擋下；太長、太快只警告。'},
+ bgm:{h:'背景音樂',p:'可有可無的素材：找不到時降級成只有旁白，作品仍然可以交。',c:['MISSING_BGM'],f:'混音這一步標成「降級」並提醒補上。'},
+ fit:{h:'尺寸／影像處理',p:'任何比例的圖都放進 720×1280：cover 裁切、contain 留邊、blur 模糊補邊。',c:['ASPECT_FIT','EXTREME_CROP','ASPECT_STRETCH'],f:'比例不同不是錯誤，是設計決定；只有太極端才警告。'},
+ vol:{h:'1 旁白（w16_pipeline.py）',p:'呼叫服務、重試、必要時改用備援；結果寫進紀錄。',c:['ServiceUnavailable'],f:'沒有備援時在這裡停下，不會拿沒有聲音的版本繼續做。'},
+ srt:{h:'2 字幕檔',p:'段落 JSON → SRT（沿用 w15_srt.py）。',c:[],f:'字幕檔放在 output/，不寫回原始資料夾。'},
+ tl:{h:'3 粗剪合成（w15_rough_cut.py）',p:'MoviePy 依時間軸排畫面、標題與旁白。這是最花時間的一步：正式版約 90 秒。',c:[],f:'失敗時把 W15 腳本最後幾行訊息帶上來，並附上單獨重跑的指令。'},
+ enc:{h:'4 混音、字幕、編碼（w15_finish.py）',p:'背景音樂避讓、燒錄字幕、H.264／AAC、+faststart。',c:[],f:'先寫成 final.part.mp4，成功才改名；失敗就刪掉暫存檔，不留半成品。'},
+ qa:{h:'5 驗收（w15_check_spec.py）',p:'用 ffprobe 檢查 11 項規格。預覽模式只確認能播放。',c:[],f:'不符規格時列出項目與修正提示。'},
+ out:{h:'成品與紀錄',p:'每次執行都留下 run_log.json：每一步的狀態、秒數、訊息。小報告的「三類測試紀錄」可以直接用它。',c:[],f:''},
+};
+let archSel='pre';
+function archDraw(){
+ const c=n=>[n.x+n.w,n.y+n.h/2],l=n=>[n.x,n.y+n.h/2];
+ let g='<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" style="fill:var(--muted)"/></marker><marker id="aha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" style="fill:var(--accent)"/></marker></defs>';
+ g+=`<path d="M95,52 L95,70" style="stroke:var(--accent);stroke-width:2" marker-end="url(#aha)"/><rect x="18" y="66" width="154" height="300" rx="10" style="fill:none;stroke:var(--accent);stroke-dasharray:3 5;opacity:.6"/>`;
+ for(const [a,b,alt] of EDGES){const A=NODES[a],B=NODES[b];let d;
+  if(B.x<A.x+A.w){const x=A.x+A.w/2;d=`M${x},${A.y+A.h} L${x},${B.y-2}`}else{const [x1,y1]=c(A),[x2,y2]=l(B);const mx=(x1+x2)/2;d=`M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2-2},${y2}`}
+  g+=`<path d="${d}" style="fill:none;stroke:${alt?'var(--accent)':'var(--muted)'};stroke-width:${alt?2:1.6};${alt?'stroke-dasharray:6 4':''}" marker-end="url(#${alt?'aha':'ah'})"/>`;}
+ g+=`<path d="M170,342 C200,342 260,330 410,302" style="fill:none;stroke:var(--accent);stroke-width:1.6;stroke-dasharray:6 4"/><text x="250" y="352" class="svgt" style="font-size:11px;fill:var(--accent)">找不到 → 降級：只有旁白</text>`;
+ g+=`<text x="225" y="216" class="svgt" style="font-size:11px;fill:var(--accent)">503 × 3 → 改用備援</text>`;
+ for(const [k,n] of Object.entries(NODES)){const on=k===archSel;
+  g+=`<g data-k="${k}" style="cursor:pointer" tabindex="0" role="button" aria-label="${esc(n.t)}"><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="8" style="fill:${n.k?'var(--accent)':'var(--surface)'};stroke:${on?'var(--accent)':n.alt?'var(--accent)':'var(--line)'};stroke-width:${on?3:1.5};${n.alt?'stroke-dasharray:5 3':''}"/>`+
+  `<text x="${n.x+10}" y="${n.y+(n.s?19:24)}" class="svgt" style="font-weight:700;font-size:13px;fill:${n.k?'var(--accent-ink)':'var(--fg)'}">${esc(n.t)}</text>`+(n.s?`<text x="${n.x+10}" y="${n.y+36}" class="svgt" style="font-size:10.5px;fill:var(--muted);font-family:var(--mono)">${esc(n.s)}</text>`:'')+'</g>';}
+ $('#archSvg').innerHTML=`<svg viewBox="0 0 760 372" role="img" aria-label="短影音管線架構圖" style="width:100%;height:auto;display:block">${g}</svg>`;
+ $('#archSvg').querySelectorAll('g[data-k]').forEach(el=>{const go=()=>{archSel=el.dataset.k;archDraw();archInfo()};el.onclick=go;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+}
+function archInfo(){const i=INFO[archSel];$('#archInfo').innerHTML=`<h3 style="margin:0">${esc(i.h)}</h3><p>${esc(i.p)}</p>${i.c.length?`<div><span class="muted" style="font-size:.85rem">會檢查的問題代號</span><div class="cmdtoks" style="margin-top:4px">${i.c.map(c=>`<span class="tok" style="--c:var(--accent)">${c}</span>`).join('')}</div></div>`:''}${i.f?`<p class="try"><b>失敗時：</b>${esc(i.f)}</p>`:''}`}
+
+/* ---------- 2. 故障注入 ---------- */
+const keys=Object.keys(DATA);
+const GUESS=['完成','完成，但有警告或降級','合成前就停下','合成到一半才失敗','完成，但其實出了問題'];
+let simKey='error_missing_image',simForce=false,guess=null,running=false;
+const setN=seg('#simN',keys.filter(k=>k==='normal'),null,v=>pick(v),k=>LABEL[k]);
+const setB=seg('#simB',keys.filter(k=>k.startsWith('boundary')),null,v=>pick(v),k=>LABEL[k]);
+const setE=seg('#simE',keys.filter(k=>k.startsWith('error')),null,v=>pick(v),k=>LABEL[k]);
+function pick(k){simKey=k;['#simN','#simB','#simE'].forEach(id=>$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===k)));$('#simForce').disabled=!DATA[k].force;if(!DATA[k].force){$('#simForce').checked=false;simForce=false}simReset()}
+$('#simForce').onchange=e=>{simForce=e.target.checked;simReset()};
+const setG=seg('#simGuess',GUESS,null,v=>{guess=v});
+function run(){return DATA[simKey][simForce?'force':'checked']}
+function outcome(r){
+ if(r.code===0){if(simKey.startsWith('error'))return GUESS[4];
+  if(r.stages.some(s=>s.status==='degraded')||(simKey!=='normal'))return GUESS[1];return GUESS[0]}
+ const i=r.stages.findIndex(s=>s.status==='fail');return i<=1?GUESS[2]:GUESS[3]}
+const SMARK={ok:'✓',warn:'!',fail:'✗',degraded:'↓',skipped:'—',wait:'…',run:'▶'};
+const SCOL={ok:'var(--good)',warn:'var(--accent)',fail:'var(--bad)',degraded:'var(--accent)',skipped:'var(--line)',wait:'var(--line)',run:'var(--fg)'};
+function stageBtns(states){const r=run();$('#simStages').innerHTML=r.stages.map((s,i)=>{const st=states[i]||'wait';const sh=st===s.status&&st!=='skipped';
+ return `<button type="button" disabled style="border-color:${SCOL[st]};${st==='skipped'?'opacity:.4':''}"><span>${SMARK[st]} ${esc(s.stage)}</span><small>${sh?(s.seconds+' 秒'):st==='skipped'?'沒有執行':'&nbsp;'}</small></button>`+(i<r.stages.length-1?'<i>→</i>':'')}).join('')}
+function simReset(){if(running)return;$('#simDoc').textContent=`${simKey}：${DATA[simKey].doc}`;stageBtns([]);$('#simOut').innerHTML='';$('#simStats').innerHTML='';$('#simVerdict').textContent=guess?'':'先選一個預測，再按執行。'}
+async function simRun(){if(running)return;running=true;const r=run(),states=[];$('#simOut').innerHTML='';$('#simStats').innerHTML='';
+ for(let i=0;i<r.stages.length;i++){const s=r.stages[i];if(s.status==='skipped'){states[i]='skipped';continue}
+  states[i]='run';stageBtns(states);await new Promise(z=>setTimeout(z,reduce()?0:Math.min(1400,280+s.seconds*90)));states[i]=s.status;stageBtns(states)}
+ stageBtns(r.stages.map(s=>s.status));
+ const oc=outcome(r);
+ $('#simVerdict').innerHTML=guess?(guess===oc?`<b class="ok">預測正確：</b>${esc(oc)}`:`<b class="bad">不是「${esc(guess)}」</b>，實際是「${esc(oc)}」`):`結果：${esc(oc)}`;
+ const fail=r.stages.find(s=>s.status==='fail');
+ $('#simStats').innerHTML=`<div class="stat"><div class="v">${r.seconds} s</div><div class="k">實測總時間（預覽模式）</div></div><div class="stat"><div class="v ${r.code?'bad':'ok'}">${r.code}</div><div class="k">結束碼（0＝成功）</div></div><div class="stat"><div class="v">${r.output?'有':'沒有'}</div><div class="k">留下成品 MP4</div></div>`;
+ let h='';
+ const iss=r.issues.filter(i=>i.level!=='info');
+ if(!simForce&&iss.length)h+=`<div><b>前置檢查列出的問題</b><ul class="pf" style="margin-top:6px">${iss.map(i=>`<li class="pf-${i.level}"><b>${i.level==='error'?'錯誤':'警告'} ${esc(i.code)}</b>${esc(i.msg)}<br><span class="muted" style="font-size:.82rem">在：${esc(i.where)}${i.fix?`　→ ${esc(i.fix)}`:''}</span></li>`).join('')}</ul></div>`;
+ if(fail)h+=`<div><b>停在「${esc(fail.stage)}」時印出的訊息</b><pre class="code" style="margin-top:6px">${esc(fail.error)}${fail.fix?'\n→ '+esc(fail.fix):''}</pre></div>`;
+ const notes=r.stages.filter(s=>s.notes.length&&s.status!=='skipped');
+ h+=`<details><summary>每一步的紀錄（run_log.json）</summary><ul class="tight" style="margin-top:6px">${notes.map(s=>`<li><b>${esc(s.stage)}</b>（${s.status}）：${s.notes.map(esc).join('；')}</li>`).join('')}</ul></details>`;
+ h+=`<p class="try">${esc(LESSON[simKey]?.[simForce?1:0]||'')}</p>`;
+ $('#simOut').innerHTML=h;running=false}
+const LESSON={
+ normal:['示範專題可以完成。前置檢查仍提醒那張 451×300 的貓圖放大會糊：可以交，但值得換一張。',''],
+ boundary_panorama:['4:1 的全景圖用 cover 會裁掉約 86% 的寬度：不是錯誤，是設計決定，所以只警告。',''],
+ boundary_voice_near_end:['最後一句講到片尾前 0.1 秒：播放器或社群平台的淡出可能切到字。多留 0.5 秒。',''],
+ boundary_long_subtitle:['40 字被斷成三行，會擠出下方安全區。系統照樣完成，但把問題列出來讓你決定。',''],
+ boundary_missing_bgm:['背景音樂是「可有可無」的素材：找不到就降級成只有旁白，作品仍然交得出去。',''],
+ error_missing_image:['前置檢查在 0.1 秒內就停下，指出是 S2、哪個檔名、可能是版本號不一致。','W15 的粗剪腳本本身也有檢查，所以 0.24 秒就失敗；但它只看時間軸，看不到格式、旁白、字幕、輸出位置等其他問題。'],
+ error_unsupported_format:['副檔名一看就知道管線不吃 HEIC，並給出轉檔指令。','關掉前置檢查後，錯誤變成 Pillow 的 traceback：知道哪個檔案，卻沒有說怎麼修。'],
+ error_renamed_file:['副檔名是 .jpg、內容卻不是圖片：要真的打開來驗證才抓得到。','一樣變成 traceback。學生最常把這種訊息直接貼給老師，因為看不出下一步。'],
+ error_windows_path:['反斜線在 Windows 可以用，換到 Colab、macOS 就找不到：前置檢查直接說「改成正斜線」。','只看到「找不到素材」，很容易以為是檔案沒上傳，而不是路徑寫法。'],
+ error_voice_too_long:['旁白比畫面長 3 秒會被切掉，前置檢查用 ffprobe 量長度就能擋下。','W15 腳本載入音檔後也會擋，訊息也清楚；兩者差在前置檢查不用先載入任何素材。'],
+ error_timeline_overlap:['兩鏡重疊 0.5 秒：在合成前就說要把 S3 的 start 改成 9.5。','W15 的時間軸檢查也抓得到。好的檢查不會只有一個地方有。'],
+ error_service_down:['服務重試 3 次都失敗，而且沒有備援：在旁白這一步停下，不會拿沒有聲音的版本繼續做。前置檢查其實早就警告過 NO_FALLBACK。','有沒有前置檢查都一樣停在旁白：服務狀態只有呼叫時才知道，所以要靠重試與備援，不是靠檢查。'],
+ error_output_into_source:['輸出資料夾和原始素材同一個，重跑可能覆蓋原檔：在動手前就擋下。','關掉檢查後管線「成功」了，成品寫進了素材資料夾。結束碼是 0，但系統其實已經出了問題：這是最危險的一種失敗。'],
+};
+$('#simRun').onclick=simRun;
+
+/* ---------- 3. 三類測試 ---------- */
+const CAT=['正常','邊界','錯誤'],BEH=['完成','警告後完成','降級完成','停下並說明'];
+const TC=[
+ {k:'normal',t:'所有素材都在，路徑正確',c:0,b:0,test:'test_normal_has_no_errors'},
+ {k:'boundary_panorama',t:'有一張 1600×400 的全景圖，fit=cover',c:1,b:1,test:'test_boundary_warns_but_does_not_block[boundary_panorama-EXTREME_CROP]'},
+ {k:'boundary_voice_near_end',t:'最後一句旁白講到 26.9 秒，影片 27 秒',c:1,b:1,test:'test_boundary_warns_but_does_not_block[boundary_voice_near_end-VOICE_NEAR_END]'},
+ {k:'boundary_long_subtitle',t:'一段字幕 40 個字',c:1,b:1,test:'test_boundary_warns_but_does_not_block[boundary_long_subtitle-SUB_TOO_MANY_LINES]'},
+ {k:'boundary_missing_bgm',t:'背景音樂檔不見了',c:1,b:2,test:'test_missing_bgm_degrades_but_finishes'},
+ {k:'fallback',t:'雲端 TTS 回應 503，但有本機旁白檔',c:1,b:2,test:'test_service_down_falls_back_to_local_voice'},
+ {k:'error_missing_image',t:'時間軸寫 PHOTO002_coffee_v2.jpg，資料夾只有 v1',c:2,b:3,test:'test_error_is_caught_with_actionable_message[error_missing_image-MISSING_ASSET]'},
+ {k:'error_unsupported_format',t:'其中一張是手機傳來的 .heic',c:2,b:3,test:'test_error_is_caught_with_actionable_message[error_unsupported_format-UNSUPPORTED_FORMAT]'},
+ {k:'error_windows_path',t:'路徑寫成 image\\IMG001_map-screen_v1.png',c:2,b:3,test:'test_error_is_caught_with_actionable_message[error_windows_path-BAD_PATH]'},
+ {k:'error_voice_too_long',t:'重錄的旁白 30 秒，畫面 27 秒',c:2,b:3,test:'test_error_is_caught_with_actionable_message[error_voice_too_long-VOICE_TOO_LONG]'},
+ {k:'error_service_down',t:'雲端 TTS 掛掉，而且沒有本機備援',c:2,b:3,test:'test_service_down_without_fallback_stops_at_voice'},
+ {k:'error_output_into_source',t:'輸出資料夾設成素材資料夾',c:2,b:3,test:'test_error_is_caught_with_actionable_message[error_output_into_source-OUTPUT_OVERWRITES_SOURCE]'},
+];
+let order=TC.map((_,i)=>i),tcAns={};
+function shuffle(){order=TC.map((_,i)=>i);for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}}
+function tcDraw(show){$('#tcGrid').innerHTML=order.map(i=>{const t=TC[i],a=tcAns[i]||{};const okc=show&&a.c==t.c,okb=show&&a.b==t.b;
+ return `<div class="qcard" data-i="${i}" style="${show?`border-color:${okc&&okb?'var(--good)':'var(--bad)'}`:''}"><b>${esc(t.t)}</b>
+ <div class="opts" data-f="c">${CAT.map((x,j)=>`<button type="button" class="${a.c==j?(show?(j==t.c?'right':'wrong'):'right'):''}${show&&j==t.c&&a.c!=j?' right':''}" data-j="${j}">${x}</button>`).join('')}</div>
+ <div class="opts" data-f="b">${BEH.map((x,j)=>`<button type="button" class="${a.b==j?(show?(j==t.b?'right':'wrong'):'right'):''}${show&&j==t.b&&a.b!=j?' right':''}" data-j="${j}">${x}</button>`).join('')}</div>
+ ${show?`<div class="fb">應該是：${CAT[t.c]}・${BEH[t.b]}<br><code style="font-size:.74rem;overflow-wrap:anywhere">${esc(t.test)}</code></div>`:''}</div>`}).join('');
+ if(show){const n=TC.filter((t,i)=>tcAns[i]&&tcAns[i].c==t.c&&tcAns[i].b==t.b).length;$('#tcScore').textContent=`類別與行為都對：${n}／${TC.length}`;store('tc',n)}else $('#tcScore').textContent=''}
+$('#tcGrid').addEventListener('click',e=>{const b=e.target.closest('.opts button');if(!b)return;const card=b.closest('.qcard'),i=+card.dataset.i,f=b.closest('.opts').dataset.f;tcAns[i]=tcAns[i]||{};tcAns[i][f]=+b.dataset.j;tcDraw(false)});
+$('#tcCheck').onclick=()=>tcDraw(true);$('#tcReset').onclick=()=>{tcAns={};shuffle();tcDraw(false)};
+
+/* ---------- 4. 錯誤訊息健檢 ---------- */
+const forceErr=(k,i)=>DATA[k].force.stages.find(s=>s.status==='fail').error;
+const preIssue=(k,code)=>DATA[k].checked.issues.find(i=>i.code===code);
+const MSG=[
+ {t:'學生常見的 except（其實是缺檔）',m:'Error! 合成失敗，請再試一次。',a:[0,0,0],why:'只說「失敗」，沒說什麼壞了、在哪裡、怎麼修。「再試一次」對素材錯誤完全沒用。'},
+ {t:'關掉前置檢查時的 Pillow 錯誤（實測）',m:forceErr('error_renamed_file').split('\n').slice(-3).join('\n'),a:[1,1,0],why:'看得出是哪個檔案、打不開，但不知道為什麼、下一步該做什麼。'},
+ {t:'雲端服務的原始回應',m:'requests.exceptions.HTTPError: 503 Server Error: Service Unavailable',a:[1,0,0],why:'知道服務不可用，但不知道是哪個服務、在哪一步，也不知道有沒有替代方案。'},
+ {t:'時間軸的路徑錯誤（W15 腳本，實測）',m:forceErr('error_windows_path').split('\n').slice(1).join('\n'),a:[1,1,0],why:'有說哪一鏡、哪個檔案找不到，但看不出原因其實是反斜線。'},
+];
+const BETTER=[
+ (()=>{const i=preIssue('error_missing_image','MISSING_ASSET');return `[MISSING_ASSET] ${i.where}\n${i.msg}\n→ ${i.fix}`})(),
+ (()=>{const i=preIssue('error_renamed_file','BROKEN_IMAGE');return `[BROKEN_IMAGE] ${i.where}\n${i.msg}\n→ ${i.fix}`})(),
+ (()=>{const s=DATA.error_service_down.checked.stages.find(s=>s.status==='fail');return `✗ 管線停在「${s.stage}」\n${s.error}\n→ ${s.fix}`})(),
+ (()=>{const i=preIssue('error_windows_path','BAD_PATH');return `[BAD_PATH] ${i.where}\n${i.msg}\n→ ${i.fix}`})(),
+];
+function msgDraw(){$('#msgGrid').innerHTML=MSG.map((m,i)=>`<div class="zcard" data-i="${i}"><h3>${esc(m.t)}</h3><pre class="code">${esc(m.m)}</pre>
+ <div class="chks">${['什麼壞了','在哪裡','怎麼修'].map((x,j)=>`<label class="chk"><input type="checkbox" data-j="${j}"> ${x}</label>`).join('')}</div>
+ <div class="row"><button type="button" class="ghost mchk">檢查</button><span class="mres muted"></span></div><div class="mbetter"></div></div>`).join('')}
+$('#msgGrid').addEventListener('click',e=>{const b=e.target.closest('.mchk');if(!b)return;const card=b.closest('.zcard'),i=+card.dataset.i,m=MSG[i];
+ const got=[...card.querySelectorAll('input')].map(x=>x.checked?1:0),ok=got.every((g,j)=>g===m.a[j]);
+ card.querySelector('.mres').innerHTML=ok?'<b class="ok">判斷正確。</b>':`<b class="bad">再看看。</b>做到了：${m.a.map((v,j)=>v?['什麼','哪裡','怎麼修'][j]:'').filter(Boolean).join('、')||'都沒有'}`;
+ card.querySelector('.mbetter').innerHTML=`<p class="muted" style="font-size:.88rem">${esc(m.why)}</p><p style="font-size:.88rem"><b>W16 管線的版本：</b></p><pre class="code" style="border-color:var(--good)">${esc(BETTER[i])}</pre>`});
+
+/* ---------- 5. 重試與備援 ---------- */
+function rUpd(sim){const p=$('#routage').checked?0:+$('#rp').value,n=+$('#rn').value,d=+$('#rd').value,fb=$('#rfb').checked;
+ $('#rp').disabled=$('#routage').checked;$('#rpV').textContent=Math.round(p*100)+'%';$('#rnV').textContent=n+' 次';$('#rdV').textContent=d.toFixed(1)+' s';
+ const R=[];let ok=0,deg=0,fail=0,wait=0;
+ for(let k=0;k<1000;k++){const at=[];let w=0,s=false;for(let t=0;t<n;t++){const hit=Math.random()<p;at.push(hit?1:0);w+=0.3;if(hit){s=true;break}if(t<n-1)w+=d*2**t}
+  let res=s?'ok':fb?'deg':'fail';if(res==='ok')ok++;else if(res==='deg')deg++;else fail++;wait+=w;if(k<24)R.push({at,res,w})}
+ const theo=(1-p)**n;
+ $('#rStats').innerHTML=`<div class="stat"><div class="v ok">${(ok/10).toFixed(1)}%</div><div class="k">服務成功</div></div><div class="stat"><div class="v">${(deg/10).toFixed(1)}%</div><div class="k">降級：改用備援</div></div><div class="stat"><div class="v ${fail?'bad':''}">${(fail/10).toFixed(1)}%</div><div class="k">交不出作品</div></div><div class="stat"><div class="v">${(wait/1000).toFixed(2)} s</div><div class="k">平均等待</div></div>`;
+ $('#rStrip').innerHTML=`<div style="display:grid;gap:3px">${R.map((r,i)=>`<div style="display:flex;gap:3px;align-items:center;font-family:var(--mono);font-size:.7rem"><span class="muted" style="width:2.4em">#${i+1}</span>${r.at.map(h=>`<i style="width:16px;height:12px;border-radius:3px;background:${h?'var(--good)':'var(--bad)'}"></i>`).join('')}${r.res==='deg'?'<i style="width:16px;height:12px;border-radius:3px;background:var(--accent)"></i><span class="muted">備援</span>':r.res==='fail'?'<span class="bad">停下</span>':''}<span class="muted" style="margin-left:auto">${r.w.toFixed(1)} s</span></div>`).join('')}</div><p class="cap" style="margin-top:6px">前 24 次執行：綠＝呼叫成功、紅＝失敗、橘＝改用本機備援。</p>`;
+ $('#rTry').innerHTML=`全部 ${n} 次都失敗的機率是 (1 − ${p.toFixed(2)})<sup>${n}</sup> = <b>${(theo*100).toFixed(2)}%</b>。${p===0?'服務整段停擺時，重試再多次也沒用，只會讓等待變長；這時只有備援救得了作品。':n>=4&&p>0.5?'重試次數再加，失敗率下降有限，等待時間卻一直變長。':'重試解決的是「暫時」失敗；'+(fb?'備援讓剩下的失敗也變成「降級完成」。':'<b>沒有備援時，這些失敗就是交不出作品。</b>')}`}
+['#rp','#rn','#rd','#rfb','#routage'].forEach(id=>$(id).addEventListener('input',()=>rUpd()));$('#rRun').onclick=()=>rUpd();
+
+/* ---------- 6. 風險清單 ---------- */
+const PRE=[
+ ['雲端 TTS 當天不能用','2','3','先下載一份旁白，填在 voice.file 當備援'],
+ ['旁白重錄後比畫面長','2','2','前置檢查會擋；延長最後一鏡或剪短旁白'],
+ ['素材授權來不及確認','2','3','換成自拍、自錄或 CC0 素材，並在素材紀錄標註'],
+ ['組員電腦沒有 FFmpeg／字型','2','2','統一在 Colab 跑管線'],
+ ['展示現場網路不穩','2','3','準備離線 MP4，存在隨身碟與雲端各一份'],
+ ['字幕擠出安全區','2','1','每段兩行以內，預覽模式先看'],
+ ['生成圖片風格不一致','2','1','固定 prompt 與 seed，記在 AI 使用紀錄'],
+];
+let risks=store('risk')||[];
+function riskDraw(){const sorted=risks.map((r,i)=>({...r,i,s:(+r.p||0)*(+r.m||0)})).sort((a,b)=>b.s-a.s);
+ $('#riskTb').innerHTML=`<tr><th style="min-width:12em">風險</th><th>機率 1–3</th><th>影響 1–3</th><th>分數</th><th>負責人</th><th>期限</th><th style="min-width:14em">替代路徑</th><th></th></tr>`+(sorted.length?sorted.map(r=>`<tr data-i="${r.i}" ${r.s>=6?'class="bad"':''}>
+  <td><input type="text" data-f="t" value="${esc(r.t)}" aria-label="風險"></td>
+  <td><select data-f="p" aria-label="機率">${[1,2,3].map(v=>`<option ${r.p==v?'selected':''}>${v}</option>`).join('')}</select></td>
+  <td><select data-f="m" aria-label="影響">${[1,2,3].map(v=>`<option ${r.m==v?'selected':''}>${v}</option>`).join('')}</select></td>
+  <td class="num"><b>${r.s}</b></td><td><input type="text" data-f="o" value="${esc(r.o||'')}" style="width:6em" aria-label="負責人"></td>
+  <td><input type="text" data-f="d" value="${esc(r.d||'')}" placeholder="12/31" style="width:6em" aria-label="期限"></td>
+  <td><input type="text" data-f="a" value="${esc(r.a||'')}" aria-label="替代路徑"></td><td><button type="button" class="ghost rdel" aria-label="刪除">✕</button></td></tr>`).join(''):`<tr><td colspan="8" class="muted">還沒有風險：從上面的常見風險加進來，或按「新增一列」。</td></tr>`)}
+$('#riskPresets').innerHTML='<span class="muted" style="font-size:.85rem">常見風險：</span>'+PRE.map((p,i)=>`<button type="button" class="ghost" data-i="${i}" style="font-size:.8rem;padding:4px 10px">＋ ${esc(p[0])}</button>`).join('');
+$('#riskPresets').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=PRE[+b.dataset.i];risks.push({t:p[0],p:p[1],m:p[2],a:p[3],o:'',d:''});store('risk',risks);riskDraw()};
+$('#riskTb').addEventListener('change',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;risks[+tr.dataset.i][e.target.dataset.f]=e.target.value;store('risk',risks);if(e.target.tagName==='SELECT')riskDraw()});
+$('#riskTb').addEventListener('click',e=>{const b=e.target.closest('.rdel');if(!b)return;risks.splice(+b.closest('tr').dataset.i,1);store('risk',risks);riskDraw()});
+$('#riskAdd').onclick=()=>{risks.push({t:'',p:'2',m:'2',a:'',o:'',d:''});store('risk',risks);riskDraw()};
+$('#riskClear').onclick=()=>{risks=[];store('risk',risks);riskDraw()};
+$('#riskCopy').onclick=e=>{const s=risks.map(r=>({...r,s:(+r.p)*(+r.m)})).sort((a,b)=>b.s-a.s);
+ copyText(`| 風險 | 機率 | 影響 | 分數 | 負責人 | 期限 | 替代路徑 |\n| --- | --- | --- | --- | --- | --- | --- |\n`+s.map(r=>`| ${r.t} | ${r.p} | ${r.m} | ${r.s} | ${r.o||''} | ${r.d||''} | ${r.a||''} |`).join('\n'),e.target)};
+
+/* ---------- 7. 五分鐘小報告 ---------- */
+const TALK=[[30,'作品要解決的溝通問題','一句話：誰、在什麼情境、看完要知道或做什麼。'],[60,'播放 rough cut','可以有瑕疵，但必須從頭播到尾。播的時候不要講話。'],[60,'系統架構與素材流向','用上面的架構圖：素材從哪來、經過哪些處理、失敗時走哪條路。'],[60,'一個技術比較或失敗案例','例如 cover vs contain、CRF 23 vs 28，或一次被前置檢查擋下的錯誤。'],[45,'授權、同意與 AI 揭露','每個素材的來源、授權；出鏡者同意；哪些內容是生成的。'],[45,'剩餘風險、負責人與完成期限','念風險清單前三名：誰負責、哪天前完成、替代路徑。']];
+let tIdx=0,tLeft=TALK[0][0],tTimer=null;
+const fmt=s=>`${Math.floor(s/60)}:${String(Math.max(0,Math.ceil(s%60))).padStart(2,'0')}`.replace(/:60$/,':59');
+function tDraw(){$('#talkList').innerHTML=TALK.map((t,i)=>`<div class="pf" style="list-style:none"><div class="${i<tIdx?'pf-pass':i===tIdx?'pf-warning':''}" style="padding:6px 10px;border-radius:6px;background:var(--sunk);border-left:4px solid ${i<tIdx?'var(--good)':i===tIdx?'var(--accent)':'var(--line)'}"><b class="mono" style="margin-right:8px">${t[0]} s</b>${esc(t[1])}</div></div>`).join('');
+ const cur=TALK[Math.min(tIdx,TALK.length-1)],done=tIdx>=TALK.length;
+ $('#talkNow').textContent=done?'0:00':fmt(tLeft);$('#talkSeg').textContent=done?'報告結束':`${tIdx+1}／6　${cur[1]}`;
+ const rest=done?0:tLeft+TALK.slice(tIdx+1).reduce((a,t)=>a+t[0],0);$('#talkTotal').textContent=fmt(rest);
+ $('#talkBar').style.width=(done?100:100*(1-tLeft/cur[0]))+'%';$('#talkHint').innerHTML=done?'五分鐘到。超時的那一段，就是下次要刪的地方。':`<b>${esc(cur[1])}：</b>${esc(cur[2])}`;
+ $('#talkGo').textContent=tTimer?'⏸ 暫停':'▶ 開始'}
+function tTick(){tLeft-=0.25;if(tLeft<=0){tIdx++;if(tIdx>=TALK.length){clearInterval(tTimer);tTimer=null}else tLeft=TALK[tIdx][0]}tDraw()}
+$('#talkGo').onclick=()=>{if(tIdx>=TALK.length){tIdx=0;tLeft=TALK[0][0]}if(tTimer){clearInterval(tTimer);tTimer=null}else tTimer=setInterval(tTick,250);tDraw()};
+$('#talkNext').onclick=()=>{if(tIdx<TALK.length){tIdx++;if(tIdx<TALK.length)tLeft=TALK[tIdx][0];else{clearInterval(tTimer);tTimer=null}}tDraw()};
+$('#talkReset').onclick=()=>{clearInterval(tTimer);tTimer=null;tIdx=0;tLeft=TALK[0][0];tDraw()};
+
+/* ---------- 繳交檢核 ---------- */
+const CK={chkSubmit:['Rough cut MP4：從頭播到尾、聲畫同步','一頁架構圖（含失敗時的替代路徑）','三類測試紀錄：正常、邊界、錯誤各至少一個（run_log.json 或 pytest 輸出）','剩餘任務表：負責人與完成期限','素材／AI 紀錄現況：來源、授權、同意、生成揭露'],
+ chkSys:['前置檢查一次列出所有錯誤，而不是修一個才看到下一個','錯誤訊息說出什麼壞了、在哪裡、怎麼修','外部服務有重試，也有本機備援','失敗時停在合理的位置，不留半成品','原始素材只讀不寫，輸出全部在 output/','換一台電腦（或 Colab）也能重跑：相對路徑、正斜線']};
+let ck=store('ck')||{};
+function ckDraw(){for(const [id,items] of Object.entries(CK))$('#'+id).innerHTML=items.map((t,i)=>`<label class="chk"><input type="checkbox" data-k="${id}-${i}" ${ck[id+'-'+i]?'checked':''}> ${esc(t)}</label>`).join('');
+ const all=Object.values(CK).flat().length,n=Object.values(ck).filter(Boolean).length;$('#chkScore').textContent=`已完成 ${n}／${all} 項`}
+document.querySelector('#check').addEventListener('change',e=>{if(e.target.dataset.k){ck[e.target.dataset.k]=e.target.checked;store('ck',ck);ckDraw()}});
+
+/* ---------- theme, nav, init ---------- */
+const root=document.documentElement,darkQ=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':darkQ.matches;
+function themeLabel(){$('#themeBtn').textContent=isDark()?'☀ 淺色':'☾ 深色'}
+try{const t=localStorage.getItem('w15-theme');if(t==='dark'||t==='light')root.dataset.theme=t}catch(e){}
+$('#themeBtn').onclick=()=>{const t=isDark()?'light':'dark';root.dataset.theme=t;try{localStorage.setItem('w15-theme',t)}catch(e){}themeLabel()};
+darkQ.addEventListener('change',themeLabel);themeLabel();
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-40% 0px -55% 0px'});
+document.querySelectorAll('section.bench').forEach(s=>io.observe(s));
+archDraw();archInfo();pick(simKey);shuffle();tcDraw(false);msgDraw();rUpd();riskDraw();tDraw();ckDraw();
+if(location.hash){const t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView()}
+})();
+
+</script>
+</body>
+</html>

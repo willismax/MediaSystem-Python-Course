@@ -1,0 +1,12 @@
+{
+  "name": "期末衝刺（W15 示範專題）",
+  "timeline": "../w15/sample/timeline.csv",
+  "voice": {
+    "file": "../w15/sample/audio/VO001_narration_v1.m4a",
+    "service": "cloud-tts",
+    "fallback": "file"
+  },
+  "bgm": "../w15/sample/audio/BGM001_calm-loop_v1.m4a",
+  "segments": "../w15/sample/narration_segments.json",
+  "output": "output/run"
+}
